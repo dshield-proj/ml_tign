@@ -59,17 +59,17 @@ class WRFFile(object):
         """
         if not var in self.dataset.variables.keys():
             raise WRFFileError('WRFFile: variable {} not in file'.format(var))
-        nsub = len([dim for dim in d.variables[var].dimensions if 'subgrid' in dim])        
+        nsub = len([dim for dim in self.dataset.variables[var].dimensions if 'subgrid' in dim])        
         if nsub == 2:
             if ts is None:
-                return np.array(d.variables[var][:,:self.fm,:self.fn])
+                return np.array(self.dataset.variables[var][:,:self.fm,:self.fn])
             else:
-                return np.array(d.variables[var][ts,:self.fm,:self.fn])
+                return np.array(self.dataset.variables[var][ts,:self.fm,:self.fn])
         else:
             if ts is None:
-                return np.array(d.variables[var][:,:,:])
+                return np.array(self.dataset.variables[var][:,:,:])
             else:
-                return np.array(d.variables[var][ts,:,:])
+                return np.array(self.dataset.variables[var][ts,:,:])
 
     def __exit__(self):
         self.dataset.close()

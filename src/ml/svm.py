@@ -4,7 +4,6 @@ import numpy as np
 import logging
 import pickle
 import psutil
-import concurrent.futures
 from multiprocessing import Pool
 import os.path as osp
 from collections import Counter

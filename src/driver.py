@@ -71,6 +71,7 @@ class Driver(object):
         """
         self.job.manifest = json_join(self.job.job_path, self.job.sat_sources)
         data = SatCollection(self.job).process_data()
+        #X,y,c = sat2ml(data, self.job.from_utc)
         return data
 
 
@@ -101,6 +102,7 @@ def retrieve_sat_source(js, sat_source, q):
     
     
 if __name__=='__main__':
+    logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
     # create driver
     dv = Driver(sys.argv[1])
     # retrieve satellite data

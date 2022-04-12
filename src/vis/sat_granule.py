@@ -46,7 +46,9 @@ class SatGranule(object):
         granule = {}
         for key,field in self.geo_fields:
             granule.update({key: self.read_geo_field(geo_ds,field)})
-        granule.update({'granule_mask': self.compute_mask(np.ravel(granule['lat']),np.ravel(granule['lon']))})  
+        granule.update({
+            'granule_mask': self.compute_mask(np.ravel(granule['lat']),np.ravel(granule['lon']))
+        })  
         key,field = self.fire_mask_field
         granule.update({key: self.read_field(fire_ds,field)})
         for key,field in self.geo_fire_fields:
@@ -55,9 +57,15 @@ class SatGranule(object):
         for key,field in self.fire_fields:
             granule.update({key: self.read_field(fire_ds,field,granule['detect_mask'])})
         scan_angle_fire,scan_fire,track_fire=self.pixel_dims(granule['sample_fire'])
-        granule.update({'scan_angle_fire': scan_angle_fire,
-                        'scan_fire': scan_fire,
-                        'track_fire': track_fire})
+        granule.update({
+            'scan_angle_fire': scan_angle_fire,
+            'scan_fire': scan_fire,
+            'track_fire': track_fire,
+            'time_num': self.time_num,
+            'datetime': self.datetime,
+            'acq_date': self.acq_date,
+            'acq_time': self.acq_time
+        })
         close_file(geo_ds,geo_ext)
         close_file(fire_ds,fire_ext)
         return granule

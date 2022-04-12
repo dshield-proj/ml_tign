@@ -17,8 +17,6 @@ class JobError(Exception):
 class Job(Dict):
 
     def __init__(self,job_file):
-        # configure the basic logger
-        logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
         # load sys configuration
         sys_cfg = load_sys_cfg()
         # process arguments

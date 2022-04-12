@@ -2,11 +2,10 @@
 # Angel Farguell, CU Denver
 #
 
-import re, datetime, logging, requests
+import datetime, logging
 import os.path as osp
-import numpy as np
 from cmr import GranuleQuery
-from utils.general import Dict, available_locally, duplicates
+from utils.general import Dict, available_locally
 from utils.times import dt_to_esmf, str_to_dt
 from .downloader import download_url, DownloadError
 
@@ -165,12 +164,12 @@ class SatSource(object):
             logging.info('download_sat - downloading {0} satellite data from {1}'.format(self.prefix, url))
             sat_name = osp.basename(url)
             sat_path = osp.join(self.ingest_dir,sat_name)
-            if available_locally(sat_path):
+            if available_locally(sat_path, self.min_file_size):
                 logging.info('download_sat - {} is available locally'.format(sat_path))
                 return {'url': urls[0],'local_path': sat_path}
             else:
                 try:
-                    download_url(url, sat_path, token=token)
+                    download_url(url, sat_path, token=token, min_size=self.min_file_size)
                     return {'url': url,'local_path': sat_path,'downloaded': datetime.datetime.now}
                 except DownloadError as e:
                     logging.warning('download_sat - {0} cannot download satellite file {1}'.format(self.prefix, url))
@@ -262,3 +261,4 @@ class SatSource(object):
     fire_nrt_col=None
     base_url='https://ladsweb.modaps.eosdis.nasa.gov/archive/allData'
     base_url_nrt='https://nrt3.modaps.eosdis.nasa.gov/api/v2/content/archives/allData'
+    min_file_size = 10000

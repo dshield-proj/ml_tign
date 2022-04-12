@@ -10,7 +10,7 @@ from utils.general import ensure_dir, load_sys_cfg, remove
 
 cfg = load_sys_cfg()
 sleep_seconds=cfg.get('sleep_seconds', 20)
-max_retries=cfg.get('max_retries', 3)
+max_retries_def=cfg.get('max_retries', 3)
 wget=cfg.get('wget','/usr/bin/wget')
 wget_options=cfg.get('wget_options',["--read-timeout=1"])
 download_sleep_seconds=cfg.get('download_sleep_seconds', 5)
@@ -34,7 +34,7 @@ def request_url(url,use_urllib2=False,token=None):
         r = urequest.urlopen(url) if use_urllib2 else requests.get(url, stream=True)
     return r
 
-def download_url(url, local_path, max_retries=max_retries, sleep_seconds=sleep_seconds, token=None):
+def download_url(url, local_path, max_retries=max_retries_def, sleep_seconds=sleep_seconds, token=None, min_size=1):
     """
     Download a remote URL to the location local_path with retries.
 
@@ -63,7 +63,7 @@ def download_url(url, local_path, max_retries=max_retries, sleep_seconds=sleep_s
             logging.info('download_url - not found, trying again, retries available {}'.format(max_retries))
             logging.info('download_url - sleeping {} seconds'.format(sec))
             time.sleep(sleep_seconds)
-            download_url(url, local_path, max_retries=max_retries-1, token=token)
+            download_url(url, local_path, max_retries=max_retries-1, token=token, min_size=min_size)
         return
 
     logging.info('download_url - {0} as {1}'.format(url,local_path))
@@ -71,6 +71,7 @@ def download_url(url, local_path, max_retries=max_retries, sleep_seconds=sleep_s
     command=[wget,'-O',ensure_dir(local_path),url]
     for opt in wget_options:
         command.insert(1,opt)
+    command.insert(1,'--tries={}'.format(max_retries_def))
     if token:
         command.insert(1,'--header=\'Authorization: Bearer {}\''.format(token))
     logging.info(' '.join(command))
@@ -82,16 +83,16 @@ def download_url(url, local_path, max_retries=max_retries, sleep_seconds=sleep_s
     r = request_url(url,use_urllib2,token)
     content_size = int(r.headers.get('content-length',0))
 
-    logging.info('download_url - local file size {0} remote content size {1}'.format(file_size, content_size))
+    logging.info('download_url - local file size {0} remote content size {1} minimum size {2}'.format(file_size, content_size, min_size))
 
-    if int(file_size) != int(content_size):
+    if int(file_size) != int(content_size) or int(file_size) < min_size:
         logging.warning('download_url - wrong file size, trying again, retries available {}'.format(max_retries))
         if max_retries > 0:
             # call the entire function recursively, this will attempt to redownload the entire file
             # and overwrite previously downloaded data
             logging.info('download_url - sleeping {} seconds'.format(sleep_seconds))
             time.sleep(sleep_seconds)
-            download_url(url, local_path, max_retries = max_retries-1, token = token)
+            download_url(url, local_path, max_retries = max_retries-1, token=token, min_size=min_size)
             return  # success
         else:
             os.remove(local_path)

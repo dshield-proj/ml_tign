@@ -4,7 +4,9 @@
 
 import os, sys, logging, json, collections
 import os.path as osp
+import numpy as np
 from wrf.wrf_file import WRFFile
+from utils.times import dt_to_num
 
 class Dict(dict):
     """
@@ -98,7 +100,7 @@ def load_sys_cfg():
     sys_cfg.log_path = make_dir(osp.abspath(sys_cfg.get('log_path','logs')))
     return sys_cfg
 
-def available_locally(path):
+def available_locally(path, min_content_size=1):
     """
     Check if a file is available locally and if it's file size checks out.
 
@@ -107,7 +109,8 @@ def available_locally(path):
     info_path = path + '.size'
     if osp.exists(path) and osp.exists(info_path):
         content_size = int(open(info_path).read())
-        return osp.getsize(path) == content_size
+        if content_size >= min_content_size:
+            return osp.getsize(path) == content_size
     else:
         return False
 
@@ -176,3 +179,60 @@ def json_join(path,json_list):
         remove(json_path)
     json.dump(manifest, open(osp.join(path, 'granules.json'),'w'), indent=4, separators=(',', ': '))
     return manifest
+
+def sat2ml(data, from_utc=None):
+    """
+    Transform satellite data to ML data
+
+    :param data: dictionary created using SatelliteCollection
+    :param from_utc: utc time to compute all times from
+    """
+    cg = 95. # confidence of ground detections
+    tscale = 24.*3600. # scale from seconds to days
+    # compute scale of starting time
+    if from_utc is None:
+        scale = 0.
+    else:
+        scale = dt_to_num(from_utc)
+    # compute limits in domain depending on fire detections
+    bprop = .3 # boundary extra proportion
+    lon_locs = np.concatenate([d['lon_fire'][d['detect_mask']] for d in data.itervalues()])
+    lat_locs = np.concatenate([d['lat_fire'][d['detect_mask']] for d in data.itervalues()])    
+    bb = (lon_locs.min(),lon_locs.max(),lat_locs.min(),lat_locs.max()) # bounds
+    buffer = (bprop*(bb[1]-bb[0]), bprop*(bb[3]-bb[2])) # buffer
+    bf = (bb[0]-buffer[0], bb[1]+buffer[0], bb[2]-buffer[1], bb[3]+buffer[1]) # new bounds
+    # for each granule
+    X = [[],[]]
+    cf = []
+    for gran in data.values():
+        tt = (gran['time_num']-scale)/tscale
+        lon_ground = gran['lon_fire'][gran['granule_mask']]
+        lat_ground = gran['lat_fire'][gran['granule_mask']]
+        mask = np.logical_and(
+            np.logical_and(
+                np.logical_and(
+                    lon_ground >= bf[0], 
+                    lon_ground <= bf[1]), 
+                lat_ground >= bf[2]), 
+            lat_ground <= bf[3]
+        )
+        lon_ground = lon_ground[mask]
+        lat_ground = lat_ground[mask]
+        lon_fire = gran['lon_fire'][gran['detect_mask']]
+        lat_fire = gran['lat_fire'][gran['detect_mask']]
+        xf = np.c_[(lon_fire, lat_fire, np.repeat(tt,len(lon_fire)))]
+        xg = np.c_[(lon_ground, lat_ground, np.repeat(tt,len(lon_ground)))]
+        X[0].append(xf)
+        X[1].append(xg)
+        cf.append(gran['conf_fire'][gran['detect_mask']])
+    Xf = np.concatenate(X[0])
+    Xg = np.concatenate(X[1])
+    X = np.concatenate((Xg,Xf))
+    y = np.concatenate((np.zeros(len(Xg)),np.ones(len(Xf))))
+    c = np.concatenate((cg*np.ones(len(Xg)),np.concatenate(cf)))
+    logging.info('shape X: ', X.shape)
+    logging.info('shape y: ', y.shape)
+    logging.info('shape c: ', c.shape)
+    logging.info('len fire: ', len(X[y==1]))
+    logging.info('len ground: ', len(X[y==-1]))
+    return X,y,c
