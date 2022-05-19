@@ -55,7 +55,7 @@ class SatGranule(object):
             granule.update({key: self.read_field(fire_ds,field)})
         granule.update({'detect_mask': self.compute_mask(np.ravel(granule['lat_fire']),np.ravel(granule['lon_fire']))})   
         for key,field in self.fire_fields:
-            granule.update({key: self.read_field(fire_ds,field,granule['detect_mask'])})
+            granule.update({key: self.read_field(fire_ds,field)})
         scan_angle_fire,scan_fire,track_fire=self.pixel_dims(granule['sample_fire'])
         granule.update({
             'scan_angle_fire': scan_angle_fire,

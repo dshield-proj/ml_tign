@@ -5,7 +5,8 @@
 from job import Job
 from ingest.MODIS import Terra,Aqua
 from ingest.VIIRS import SNPP
-from utils.general import json_join
+from utils.general import json_join, sat2ml
+from utils.saveload import save
 from vis.sat_collection import SatCollection
 from ml.svm import SVM
 
@@ -71,8 +72,9 @@ class Driver(object):
         """
         self.job.manifest = json_join(self.job.job_path, self.job.sat_sources)
         data = SatCollection(self.job).process_data()
-        #X,y,c = sat2ml(data, self.job.from_utc)
-        return data
+        X,y,c = sat2ml(data, self.job.from_utc)
+        save((X,y,c,self.from_utc),osp.join(self.job_path,'ml_data'))
+        return X,y,c
 
 
 def retrieve_sat_source(js, sat_source, q):
@@ -94,7 +96,6 @@ def retrieve_sat_source(js, sat_source, q):
         json.dump(manifest, open(osp.join(js.job_path,sat_file),'w'), indent=4, separators=(',', ': '))
         logging.info('retrieve_sat_source - satellite retrieval complete for {}'.format(sat_source.id))
         q.put('SUCCESS')
-
     except Exception as e:
         logging.error('retrieve_sat_source - satellite retrieving step failed with exception {}'.format(repr(e)))
         traceback.print_exc()
@@ -108,6 +109,6 @@ if __name__=='__main__':
     # retrieve satellite data
     dv.retrieve_sat_data()
     # read satellite data
-    data = dv.read_sat_data()
+    X,y,c = dv.read_sat_data()
     # run ML estimation
     svm = SVM()

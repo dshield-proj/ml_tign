@@ -1,4 +1,5 @@
 import imblearn
+from ml.under_sampler import UnderSampler
 import sklearn
 import numpy as np
 import logging
@@ -17,7 +18,7 @@ def make_meshgrid(n):
                          np.linspace(0., 1., nz))
     return gx, gy, gz
 
-def find_roots(Fx,Fy,zr,Z):
+def find_roots(Fx,zr,Z):
     logging.info('finding roots of the decision function')
     Fz = np.zeros(Fx.shape)
     for k1 in range(Fx.shape[0]):
@@ -33,8 +34,8 @@ def find_roots(Fx,Fy,zr,Z):
 
 class SVM(object):
     def __init__(self, param_grid = {}):
-        C_grid = np.array([.5,1.,2.])
-        g_grid = np.array([.5,1.,2.])
+        C_grid = np.array([.1, 1., 10., 100., 1000.])
+        g_grid = np.array([.5, 1., 2.])
         self.param_grid = param_grid if len(param_grid) else {'C': C_grid, 'gamma': g_grid} 
         self.total_cache = int(psutil.virtual_memory().total)/float(1<<20) # in MB
         self.nproc = psutil.cpu_count()
@@ -44,41 +45,42 @@ class SVM(object):
     def preprocess(self, X, y):
         logging.info('SVM.preprocess - {}'.format(Counter(y)))
         logging.info('SVM.preprocess - performing MinMaxScaler')
+        self.scaler = sklearn.preprocessing.MinMaxScaler()
         X = np.ascontiguousarray(X)
-        Xs = sklearn.preprocessing.MinMaxScaler().fit(X).transform(X)
-        logging.info('SVM.preprocess - performing OneSidedSelection')
-        oss = imblearn.under_sampling.OneSidedSelection(sampling_strategy='majority', n_neighbors=1, n_seeds_S=10000, n_jobs=-2)
-        X_oss, y_oss = oss.fit_resample(Xs, y)
-        counter = Counter(y_oss)
+        Xs = self.scaler.fit(X).transform(X)
+        logging.info('SVM.preprocess - performing KNC under-sampling strategy')
+        us = UnderSampler(n_seeds_S=(y==1).sum(),n_jobs=-2)
+        X_us, y_us = us.fit_resample(Xs, y)
+        counter = Counter(y_us)
         logging.info('SVM.preprocess - {}'.format(counter))
-        prop = min(counter.values())/max(counter.values())
-        if prop > 0 and prop < 1:
+        prop = max(counter.values())/min(counter.values())
+        if prop > 20:
             logging.info('SVM.preprocess - performing extra RandomUnderSampler')
             rus = imblearn.under_sampling.RandomUnderSampler(sampling_strategy=.4)
-            _,y_rus = rus.fit_resample(X_oss, y_oss) 
+            _,y_rus = rus.fit_resample(X_us, y_us) 
             logging.info('SVM.preprocess - {}'.format(Counter(y_rus)))
-            self.sample_indices = oss.sample_indices_[rus.sample_indices_]
+            self.sample_indices = us.sample_indices_[rus.sample_indices_]
         else:
-            self.sample_indices = oss.sample_indices_
+            self.sample_indices = us.sample_indices_
         X = X[self.sample_indices,:]
         y = y[self.sample_indices]
-        self.scaler = sklearn.preprocessing.MinMaxScaler().fit(X)
         return self.scaler.transform(X),y
 
     def hyper_opt(self, X):
-        influ_km = 2 # influence in kilometers
+        influ_km = 2.5 # influence in kilometers
         self.domain_size = (X[:,0].max()-X[:,0].min())*111 # domain size x in kilometers
         sigma = influ_km/self.domain_size # sigma scaled to [0,1]
         self.gamma = 1/(2*sigma**2) # gamma scaled to [0,1]
         logging.info('SVM.hyper_opt - gamma={}'.format(self.gamma))
         self.param_grid['gamma'] *= self.gamma 
         size_y = (X[:,1].max()-X[:,1].min())*111 # domain size y in kilometers
-        freq_ros = 2 # frequent ROS in km/h
+        freq_ros = .1 # frequent ROS in km/h
         influ_days = influ_km/freq_ros/24 # influence in days
         total_days = X[:,2].max()-X[:,2].min() # total number of days
-        self.scale_dims = np.array([1., # no scale for x
-				size_y/self.domain_size, # scale kilometers
-				sigma/(influ_days/total_days)]) # scale days
+        self.scale_dims = np.array([
+                1., # no scale for x
+                size_y/self.domain_size, # scale kilometers
+                sigma/(influ_days/total_days)]) # scale days
         logging.info('SVM.hyper_opt - scale_dims={}'.format(self.scale_dims))
 
     def fit(self, X, y, sample_weight=None):
@@ -106,8 +108,9 @@ class SVM(object):
         logging.info('SVM.grid_cv - tunning hyperparameters')
         logging.info('SVM.grid_cv - parameter grid: {}'.format(self.param_grid))
         scorer = sklearn.metrics.make_scorer(sklearn.metrics.f1_score,average='weighted')
+        cv = sklearn.model_selection.ShuffleSplit(n_splits=3, train_size=0.8)
         self.grid_cv = sklearn.model_selection.GridSearchCV(estimator=self.model, param_grid=self.param_grid, 
-							    scoring=scorer, cv=3, verbose=4, n_jobs=-2)
+							    scoring=scorer, cv=cv, verbose=4, n_jobs=-2)
         self.grid_cv.fit(X, y, sample_weight=sample_weight)
         logging.info('SVM.grid_cv - best parameters: {}'.format(self.grid_cv.best_params_))
         self.model = self.grid_cv.best_estimator_
@@ -130,17 +133,17 @@ class SVM(object):
             Z = self.model.decision_function(G)
         return Z
 
-    def estimate_tign_g(self, n=(400,400,40)):
+    def estimate_tign_g(self, n=(400,400,100)):
         logging.info('SVM.estimate_tign_g - estimating tign_g')
         gx,gy,gz = make_meshgrid(n)
         G = np.c_[np.ravel(gx), np.ravel(gy), np.ravel(gz)]
         G *= self.scale_dims
         Z = self.decision_function(G)
         Zg = np.reshape(Z,gx.shape)
-        Fx = gx[:,:,0]
-        Fy = gy[:,:,0]
-        zr = gz[0,0]
-        Fz = find_roots(Fx,Fy,zr,Zg)
+        Fx = G[:,0].reshape(n)[:,:,0]
+        Fy = G[:,1].reshape(n)[:,:,0]
+        zr = G[:,2].reshape(n)[0,0]
+        Fz = find_roots(Fx,zr,Zg)
         Fz[np.isnan(Fz)] = max(np.nanmax(Fz),self.scale_dims[-1])
         F = np.c_[np.ravel(Fx), np.ravel(Fy), np.ravel(Fz)]
         F /= self.scale_dims
@@ -150,7 +153,7 @@ class SVM(object):
     def save_model(self, path):
         logging.info('SVM.save_model - saving the model into {}'.format(path))
         with open(path,'wb') as f:
-            pickle.dump(self,f)
+            pickle.dump(self,f,protocol=3)
 
     @classmethod
     def load_model(cls, path):

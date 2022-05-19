@@ -180,14 +180,13 @@ def json_join(path,json_list):
     json.dump(manifest, open(osp.join(path, 'granules.json'),'w'), indent=4, separators=(',', ': '))
     return manifest
 
-def sat2ml(data, from_utc=None):
+def sat2ml(data, from_utc=None, cg=95.):
     """
     Transform satellite data to ML data
 
     :param data: dictionary created using SatelliteCollection
     :param from_utc: utc time to compute all times from
     """
-    cg = 95. # confidence of ground detections
     tscale = 24.*3600. # scale from seconds to days
     # compute scale of starting time
     if from_utc is None:
@@ -196,8 +195,8 @@ def sat2ml(data, from_utc=None):
         scale = dt_to_num(from_utc)
     # compute limits in domain depending on fire detections
     bprop = .3 # boundary extra proportion
-    lon_locs = np.concatenate([d['lon_fire'][d['detect_mask']] for d in data.itervalues()])
-    lat_locs = np.concatenate([d['lat_fire'][d['detect_mask']] for d in data.itervalues()])    
+    lon_locs = np.concatenate([d['lon_fire'][d['detect_mask']] for d in data.values()])
+    lat_locs = np.concatenate([d['lat_fire'][d['detect_mask']] for d in data.values()])    
     bb = (lon_locs.min(),lon_locs.max(),lat_locs.min(),lat_locs.max()) # bounds
     buffer = (bprop*(bb[1]-bb[0]), bprop*(bb[3]-bb[2])) # buffer
     bf = (bb[0]-buffer[0], bb[1]+buffer[0], bb[2]-buffer[1], bb[3]+buffer[1]) # new bounds
@@ -206,8 +205,8 @@ def sat2ml(data, from_utc=None):
     cf = []
     for gran in data.values():
         tt = (gran['time_num']-scale)/tscale
-        lon_ground = gran['lon_fire'][gran['granule_mask']]
-        lat_ground = gran['lat_fire'][gran['granule_mask']]
+        lon_ground = gran['lon'].ravel()[gran['granule_mask']]
+        lat_ground = gran['lat'].ravel()[gran['granule_mask']]
         mask = np.logical_and(
             np.logical_and(
                 np.logical_and(
@@ -220,19 +219,20 @@ def sat2ml(data, from_utc=None):
         lat_ground = lat_ground[mask]
         lon_fire = gran['lon_fire'][gran['detect_mask']]
         lat_fire = gran['lat_fire'][gran['detect_mask']]
+        conf_fire = gran['lat_fire'][gran['detect_mask']]
         xf = np.c_[(lon_fire, lat_fire, np.repeat(tt,len(lon_fire)))]
         xg = np.c_[(lon_ground, lat_ground, np.repeat(tt,len(lon_ground)))]
         X[0].append(xf)
         X[1].append(xg)
-        cf.append(gran['conf_fire'][gran['detect_mask']])
+        cf.append(conf_fire)
     Xf = np.concatenate(X[0])
     Xg = np.concatenate(X[1])
     X = np.concatenate((Xg,Xf))
     y = np.concatenate((np.zeros(len(Xg)),np.ones(len(Xf))))
     c = np.concatenate((cg*np.ones(len(Xg)),np.concatenate(cf)))
-    logging.info('shape X: ', X.shape)
-    logging.info('shape y: ', y.shape)
-    logging.info('shape c: ', c.shape)
-    logging.info('len fire: ', len(X[y==1]))
-    logging.info('len ground: ', len(X[y==-1]))
+    logging.info('shape X: {}'.format(X.shape))
+    logging.info('shape y: {}'.format(y.shape))
+    logging.info('shape c: {}'.format(c.shape))
+    logging.info('len fire: {}'.format(len(X[y==1])))
+    logging.info('len ground: {}'.format(len(X[y==0])))
     return X,y,c
