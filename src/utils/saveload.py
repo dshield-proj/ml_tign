@@ -7,7 +7,7 @@ def save(obj,file):
     :param file: file name
     """
     with open(file,'wb') as f:
-       pickle.dump(obj,f,protocol=-1)
+       pickle.dump(obj,f,protocol=4)
 
 def load(file):
     """

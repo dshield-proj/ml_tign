@@ -207,6 +207,7 @@ def sat2ml(data, from_utc=None, cg=95.):
         tt = (gran['time_num']-scale)/tscale
         lon_ground = gran['lon'].ravel()[gran['granule_mask']]
         lat_ground = gran['lat'].ravel()[gran['granule_mask']]
+        fire = gran['fire'].ravel()[gran['granule_mask']]
         mask = np.logical_and(
             np.logical_and(
                 np.logical_and(
@@ -215,11 +216,13 @@ def sat2ml(data, from_utc=None, cg=95.):
                 lat_ground >= bf[2]), 
             lat_ground <= bf[3]
         )
-        lon_ground = lon_ground[mask]
-        lat_ground = lat_ground[mask]
+        fire = fire[mask]
+        nofire_mask = fire < 7
+        lon_ground = lon_ground[mask][nofire_mask]
+        lat_ground = lat_ground[mask][nofire_mask]
         lon_fire = gran['lon_fire'][gran['detect_mask']]
         lat_fire = gran['lat_fire'][gran['detect_mask']]
-        conf_fire = gran['lat_fire'][gran['detect_mask']]
+        conf_fire = gran['conf_fire'][gran['detect_mask']]
         xf = np.c_[(lon_fire, lat_fire, np.repeat(tt,len(lon_fire)))]
         xg = np.c_[(lon_ground, lat_ground, np.repeat(tt,len(lon_ground)))]
         X[0].append(xf)
