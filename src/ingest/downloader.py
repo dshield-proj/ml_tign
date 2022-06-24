@@ -80,7 +80,6 @@ def download_url(url, local_path, max_retries=max_retries_def, sleep_seconds=sle
     file_size = osp.getsize(local_path)
 
     # content size may have changed during download
-    r = request_url(url,use_urllib2,token)
     content_size = int(r.headers.get('content-length',0))
 
     logging.info('download_url - local file size {0} remote content size {1} minimum size {2}'.format(file_size, content_size, min_size))

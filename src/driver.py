@@ -73,7 +73,7 @@ class Driver(object):
         self.job.manifest = json_join(self.job.job_path, self.job.sat_sources)
         data = SatCollection(self.job).process_data()
         X,y,c = sat2ml(data, self.job.from_utc)
-        save((X,y,c,self.from_utc),osp.join(self.job_path,'ml_data'))
+        save((X,y,c,self.job.from_utc),osp.join(self.job_path,'ml_data'))
         return X,y,c
 
 
