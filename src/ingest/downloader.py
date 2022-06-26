@@ -75,7 +75,18 @@ def download_url(url, local_path, max_retries=max_retries_def, sleep_seconds=sle
     if token:
         command.insert(1,'--header=\'Authorization: Bearer {}\''.format(token))
     logging.info(' '.join(command))
-    subprocess.call(' '.join(command),shell=True)
+    try:
+        subprocess.call(' '.join(command),shell=True)
+    except:
+        logging.warning('download_url - something happen when downloading file, trying again, retries available {}'.format(max_retries))
+        if max_retries > 0:
+            logging.info('download_url - sleeping {} seconds'.format(sleep_seconds))
+            time.sleep(sleep_seconds)
+            download_url(url, local_path, max_retries = max_retries-1, token=token, min_size=min_size)
+            return  # success
+        else:
+            os.remove(local_path)
+            raise DownloadError('download_url - failed to download file {}'.format(url))
 
     file_size = osp.getsize(local_path)
 
