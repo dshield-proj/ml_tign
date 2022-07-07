@@ -85,9 +85,9 @@ class NOAA20(VIIRS):
     geo_nrt_prefix='VJ103MOD_NRT'
     fire_nrt_prefix='VJ114_NRT'
     geo_collection_id='C1624979410-LAADS'
-    fire_collection_id=''
+    fire_collection_id=None
     geo_nrt_collection_id='C1604697279-LANCEMODIS'
-    fire_nrt_collection_id=''
+    fire_nrt_collection_id=None
     platform='NOAA-20'
 
 class NOAA20HR(VIIRS):

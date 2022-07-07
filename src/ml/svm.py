@@ -67,7 +67,7 @@ class SVM(object):
         return self.scaler.transform(X),y
 
     def hyper_opt(self, X):
-        influ_km = 3 # influence in kilometers
+        influ_km = 2 # influence in kilometers
         self.domain_size = (X[:,0].max()-X[:,0].min())*111 # domain size x in kilometers
         sigma = influ_km/self.domain_size # sigma scaled to [0,1]
         self.gamma = 1/(2*sigma**2) # gamma scaled to [0,1]

@@ -58,13 +58,16 @@ def download_url(url, local_path, max_retries=max_retries_def, sleep_seconds=sle
 
     try:
         r = request_url(url,use_urllib2,token)
+        content_size = int(r.headers.get('content-length',0))
     except Exception as e:
         if max_retries > 0:
-            logging.info('download_url - not found, trying again, retries available {}'.format(max_retries))
+            logging.info('download_url - {} not found, trying again, retries available {}'.format(url, max_retries))
             logging.info('download_url - sleeping {} seconds'.format(sec))
             time.sleep(sleep_seconds)
             download_url(url, local_path, max_retries=max_retries-1, token=token, min_size=min_size)
-        return
+            return # success
+        else:
+            raise DownloadError('download_url - failed to download file {}'.format(url))
 
     logging.info('download_url - {0} as {1}'.format(url,local_path))
     remove(local_path)
@@ -90,13 +93,9 @@ def download_url(url, local_path, max_retries=max_retries_def, sleep_seconds=sle
 
     file_size = osp.getsize(local_path)
 
-    # content size may have changed during download
-    content_size = int(r.headers.get('content-length',0))
-
     logging.info('download_url - local file size {0} remote content size {1} minimum size {2}'.format(file_size, content_size, min_size))
-
     if int(file_size) != int(content_size) or int(file_size) < min_size:
-        logging.warning('download_url - wrong file size, trying again, retries available {}'.format(max_retries))
+        logging.info('download_url - {} not found, trying again, retries available {}'.format(url, max_retries))
         if max_retries > 0:
             # call the entire function recursively, this will attempt to redownload the entire file
             # and overwrite previously downloaded data
