@@ -5,7 +5,7 @@
 from utils.general import Dict, load_sys_cfg, make_dir, process_arguments, process_bounds
 from utils.times import esmf_now, str_to_dt
 
-import logging,json
+import json
 import os.path as osp
 
 class JobError(Exception):

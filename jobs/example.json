@@ -5,5 +5,6 @@
     "end_utc": "2018-11-08_21:30:02",
     "sat_sources": ["Aqua","Terra","SNPP"],
     "igns": null,
-    "perim_path": null
+    "perim_path": null,
+    "integrate_path": null
 }

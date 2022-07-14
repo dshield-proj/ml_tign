@@ -3,7 +3,7 @@
 #
 
 from datetime import datetime
-import time, logging
+import logging
 
 def utc_now():
     # UTC datetime now

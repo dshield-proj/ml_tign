@@ -49,7 +49,7 @@ class SatCollection(object):
                     granules.update({'VNP_'+key: SNPPGranule(granule,self.bounds).read_granule()})
             else:
                 logging.warning('SatCollection.process_data: sat source {} not existent'.format(source))
-        logging.info('SatCollection.process_data: granules proccesed {}'.format(list(granules.keys())))
+        logging.debug('SatCollection.process_data: granules proccesed {}'.format(list(granules.keys())))
         sat_file = osp.join(self.job_path,'satdata')
         sl.save(granules,sat_file)
         logging.info('SatCollection.process_data: satellite data processed as {}'.format(sat_file))

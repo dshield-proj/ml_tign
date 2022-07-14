@@ -67,16 +67,29 @@ class SVM(object):
         return self.scaler.transform(X),y
 
     def hyper_opt(self, X):
-        influ_km = 2 # influence in kilometers
-        self.domain_size = (X[:,0].max()-X[:,0].min())*111 # domain size x in kilometers
-        sigma = influ_km/self.domain_size # sigma scaled to [0,1]
-        self.gamma = 1/(2*sigma**2) # gamma scaled to [0,1]
+        # influence in kilometers
+        influ_km = self.__dict__.get('influ_km', 2)
+        # domain size x in kilometers
+        self.domain_size = (X[:,0].max()-X[:,0].min())*111
+        # sigma scaled to [0,1]
+        sigma = influ_km/self.domain_size
+        # gamma scaled to [0,1]
+        self.gamma = 1/(2*sigma**2)
         logging.info('SVM.hyper_opt - gamma={}'.format(self.gamma))
+        # scale parameter grid
         self.param_grid['gamma'] *= self.gamma 
-        size_y = (X[:,1].max()-X[:,1].min())*111 # domain size y in kilometers
-        freq_ros = .1 # frequent ROS in km/h
-        influ_days = influ_km/freq_ros/24 # influence in days
-        total_days = X[:,2].max()-X[:,2].min() # total number of days
+        # domain size y in kilometers
+        size_y = (X[:,1].max()-X[:,1].min())*111
+        if 'influ_days' in self.__dict__:
+            # influence in days
+            influ_days = self.__dict__.get('influ_days', 1)
+        else:
+            # frequent ROS in km/h
+            freq_ros = .1
+            # influence in days
+            influ_days = influ_km/freq_ros/24
+        # total number of days
+        total_days = X[:,2].max()-X[:,2].min()
         self.scale_dims = np.array([
                 1., # no scale for x
                 size_y/self.domain_size, # scale kilometers
@@ -84,16 +97,24 @@ class SVM(object):
         logging.info('SVM.hyper_opt - scale_dims={}'.format(self.scale_dims))
 
     def fit(self, X, y, sample_weight=None):
-        # hyper-parameter approximation
-        self.hyper_opt(X)
+        if 'gamma' not in self.__dict__:
+            # gamma hyper-parameter approximation
+            self.hyper_opt(X)
         # compute min-max lon-lat to estimate size of domain and proportion in time
         logging.info('SVM.fit - preprocessing the data')
         X, y = self.preprocess(X, y)
         X *= self.scale_dims
+        if 'C' not in self.__dict__:
+            # C hyper-parameter approximation
+            C = len(y)
+        # set hyper-parameters to the model
+        self.model.C = self.C
         self.model.gamma = self.gamma
+        # set sample weight
         if sample_weight is not None:
             sample_weight = sample_weight[self.sample_indices]
         logging.info('SVM.fit - fitting the model with C={} and gamma={}'.format(self.model.C,self.model.gamma))
+        # fit SVM model
         self.model.fit(X, y, sample_weight=sample_weight)
 
     def grid_cv(self, X, y, sample_weight=None):

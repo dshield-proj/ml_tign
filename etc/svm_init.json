@@ -1,8 +1,9 @@
 {
-    "dyn_pen": false,
-    "search": false,
-    "fire_interp": false,
     "minconf": 70,
     "C": null,
-    "kgam": null
+    "gamma": null,
+    "influ_km": null,
+    "influ_days": null,
+    "search": false,
+    "min_time": 60
 }

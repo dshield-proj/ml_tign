@@ -8,9 +8,9 @@ from ingest.VIIRS import SNPP
 from utils.general import json_join, sat2ml
 from utils.saveload import save
 from vis.sat_collection import SatCollection
-from ml.svm import SVM
 
 from multiprocessing import Process,Queue
+from subprocess import check_output
 import os.path as osp
 import sys,logging,traceback,json
 
@@ -76,6 +76,18 @@ class Driver(object):
         save((X,y,c,self.job.from_utc),osp.join(self.job.job_path,'ml_data'))
         return X,y,c
 
+    def run_svm(self):
+        """
+        This function runs SVM using cluster submission
+        """
+        qsub = self.job['qsubmit']
+        script_tmpl = open('etc/cluster.sub').read()
+        script_path = osp.join(self.job.job_path, self.job.job_name + ".sub")
+        with open(script_path, 'w') as f:
+            f.write(script_tmpl.format(**self.job))
+        logging.info('run_svm - submitting SVM to queue system')
+        ret = check_output([qsub, script_path], cwd=self.job.workspace_path).decode()
+        logging.info('run_svm - {}'.format(ret))
 
 def retrieve_sat_source(js, sat_source, q):
     """
@@ -101,7 +113,6 @@ def retrieve_sat_source(js, sat_source, q):
         traceback.print_exc()
         q.put('FAILURE')
     
-    
 if __name__=='__main__':
     logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
     # create driver
@@ -109,6 +120,6 @@ if __name__=='__main__':
     # retrieve satellite data
     dv.retrieve_sat_data()
     # read satellite data
-    X,y,c = dv.read_sat_data()
+    dv.read_sat_data()
     # run ML estimation
-    svm = SVM()
+    dv.run_svm()
