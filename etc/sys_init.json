@@ -3,6 +3,8 @@
   "download_sleep_seconds": 5,
   "max_retries": 5,
   "workspace_path": "work",
+  "ingest_path": "ingest",
+  "log_path": "logs",
   "sys_install_path": "/path/to/ml_tign",
   "wget" : "/opt/local/bin/wget",
   "wget_options": ["--read-timeout=1","--limit-rate=10m","--random-wait"],

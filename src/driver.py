@@ -80,14 +80,20 @@ class Driver(object):
         """
         This function runs SVM using cluster submission
         """
-        qsub = self.job['qsubmit']
-        script_tmpl = open('etc/cluster.sub').read()
-        script_path = osp.join(self.job.job_path, self.job.job_name + ".sub")
-        with open(script_path, 'w') as f:
-            f.write(script_tmpl.format(**self.job))
-        logging.info('run_svm - submitting SVM to queue system')
-        ret = check_output([qsub, script_path], cwd=self.job.workspace_path).decode()
-        logging.info('run_svm - {}'.format(ret))
+        qsub = self.job.get('qsubmit', 'sbatch')
+        if osp.exists('etc/cluster.sub'):
+            script_tmpl = open('etc/cluster.sub').read()
+            script_path = osp.join(self.job.job_path, self.job.job_name + ".sub")
+            with open(script_path, 'w') as f:
+                f.write(script_tmpl.format(**self.job))
+            logging.info('run_svm - submitting SVM to queue system')
+            ret = check_output([qsub, script_path], cwd=self.job.workspace_path).decode()
+            logging.info('run_svm - {}'.format(ret))
+            logging.info('run_svm - check progress on logs/{}.log'.format(self.job.job_name))
+        else:
+            logging.info('run_svm - running SVM on frontend')
+            ret = check_output(['./run_svm.sh', self.job.job_name, '>&', 'logs/{}.log'.format(self.job.job_name)])
+            logging.info('run_svm - {}'.format(ret))
 
 def retrieve_sat_source(js, sat_source, q):
     """
