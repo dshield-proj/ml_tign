@@ -2,7 +2,7 @@
 # Angel Farguell, CU Denver
 #
 
-import os, sys, logging, json, collections
+import os, sys, logging, json, collections, shutil
 import os.path as osp
 import numpy as np
 from wrf.wrf_file import WRFFile
@@ -59,6 +59,13 @@ def remove(tgt):
     if osp.isfile(tgt):
         logging.info('remove - file {} exists, removing'.format(tgt))
         os.remove(tgt)
+
+def force_copy(src,tgt):
+    """
+    remove target if exists and copy there, making directories as needed
+    """
+    remove(tgt)
+    shutil.copy(src,ensure_dir(tgt))
 
 def load_json(json_path,critical=False):
     """

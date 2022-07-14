@@ -1,6 +1,6 @@
 from utils.saveload import load, save
 from utils.times import str_to_dt
-from utils.general import process_arguments,load_sys_cfg,sat2ml,load_json
+from utils.general import process_arguments,load_sys_cfg,sat2ml,load_json,force_copy
 from ml.svm import SVM
 from scipy import interpolate
 from datetime import datetime
@@ -122,9 +122,12 @@ else:
     save(F,tig_path)
 
 if integrate_path is not None and osp.exists(integrate_path):
+    inp_path = osp.join(sim_path, osp.basename(integrate_path))
+    logging.info('run_svm - integrating results from {} to {}'.format(integrate_path, inp_path))
+    force_copy(integrate_path, inp_path)
     lons,lats,tign_g = F
     # read NetCDF integration file 
-    ds = nc.Dataset(integrate_path, 'a')
+    ds = nc.Dataset(inp_path, 'a')
     # start of simulation
     start_utc = datetime.strptime(''.join(ds['Times'][0].astype(str).data),'%Y-%m-%d_%H:%M:%S')
     # dimensions corrected for extra strips
@@ -168,4 +171,4 @@ if integrate_path is not None and osp.exists(integrate_path):
     ds.variables['TIGN_G'][0] = TIGN_G_
     ds.close()
 else:
-    logging.warning('run_svm - integration could not be performed')
+    logging.warning('run_svm - integration could not be performed, no integrate_path specified in job json file')
