@@ -66,9 +66,9 @@ if osp.exists(svm_path):
     svm = SVM.load_model(svm_path)    
 else:
     # remove satellite data with less than minimum confidence level
-    X = X[c < min_conf]
-    y = y[c < min_conf]
-    c = c[c < min_conf]
+    X = X[c > min_conf]
+    y = y[c > min_conf]
+    c = c[c > min_conf]
     # scale confidence between 0 and 1 giving more weight to higher confidence levels
     c = c**3/1e6
     # define SVM model

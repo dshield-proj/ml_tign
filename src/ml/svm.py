@@ -32,6 +32,9 @@ def find_roots(Fx,zr,Z):
                 Fz[k1,k2] = np.nan
     return Fz
 
+class SVMError(object):
+    pass
+
 class SVM(object):
     def __init__(self, param_grid = {}):
         C_grid = np.array([.1, 1., 10., 100., 1000.])
@@ -75,17 +78,15 @@ class SVM(object):
         sigma = influ_km/self.domain_size
         # gamma scaled to [0,1]
         self.gamma = 1/(2*sigma**2)
-        logging.info('SVM.hyper_opt - gamma={}'.format(self.gamma))
         # scale parameter grid
         self.param_grid['gamma'] *= self.gamma 
         # domain size y in kilometers
         size_y = (X[:,1].max()-X[:,1].min())*111
         if 'influ_days' in self.__dict__:
             # influence in days
-            influ_days = self.__dict__.get('influ_days', 1)
+            influ_days = self.influ_days
         else:
-            # frequent ROS in km/h
-            freq_ros = .1
+            freq_ros = self.__dict__.get('freq_ros', .1)
             # influence in days
             influ_days = influ_km/freq_ros/24
         # total number of days
@@ -97,6 +98,8 @@ class SVM(object):
         logging.info('SVM.hyper_opt - scale_dims={}'.format(self.scale_dims))
 
     def fit(self, X, y, sample_weight=None):
+        if not len(X) or not len(y) or len(X) != len(y):
+            raise SVMError('SVM.fit - empty data provided')
         if 'gamma' not in self.__dict__:
             # gamma hyper-parameter approximation
             self.hyper_opt(X)
@@ -106,8 +109,12 @@ class SVM(object):
         X *= self.scale_dims
         if 'C' not in self.__dict__:
             # C hyper-parameter approximation
-            C = len(y)
+            self.C = max(100,min(1000, 1e8/len(y))) # 1M+=100, 100K-=1000 
+        # scale parameter grid
+        self.param_grid['C'] *= self.C
         # set hyper-parameters to the model
+        logging.info('SVM.fit - C={}'.format(self.C))
+        logging.info('SVM.fit - gamma={}'.format(self.gamma))
         self.model.C = self.C
         self.model.gamma = self.gamma
         # set sample weight
@@ -118,6 +125,8 @@ class SVM(object):
         self.model.fit(X, y, sample_weight=sample_weight)
 
     def grid_cv(self, X, y, sample_weight=None):
+        if not len(X) or not len(y) or len(X) != len(y):
+            raise SVMError('SVM.fit - empty data provided')
         # hyper-parameter approximation
         self.hyper_opt(X)
         # compute min-max lon-lat to estimate size of domain and proportion in time
@@ -126,6 +135,11 @@ class SVM(object):
         X *= self.scale_dims
         if sample_weight is not None:
             sample_weight = sample_weight[self.sample_indices]
+        if 'C' not in self.__dict__:
+            # C hyper-parameter approximation
+            self.C = max(100,min(1000, 1e8/len(y))) # 1M+=100, 100K-=1000 
+        # scale parameter grid
+        self.param_grid['C'] *= self.C
         logging.info('SVM.grid_cv - tunning hyperparameters')
         logging.info('SVM.grid_cv - parameter grid: {}'.format(self.param_grid))
         scorer = sklearn.metrics.make_scorer(sklearn.metrics.f1_score,average='weighted')

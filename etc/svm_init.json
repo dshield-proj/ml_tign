@@ -1,9 +1,12 @@
 {
-    "minconf": 70,
+    "min_conf": 0,
+    "min_grid_size": null,
+    "dt_minutes": 60,
     "C": null,
     "gamma": null,
-    "influ_km": null,
+    "influ_km": 2,
     "influ_days": null,
+    "freq_ros": null,
     "search": false,
     "min_time": 60
 }
