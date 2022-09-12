@@ -1,10 +1,8 @@
 from utils.saveload import load, save
 from utils.times import str_to_dt
-from utils.general import process_arguments,load_sys_cfg,sat2ml,load_json,force_copy
+from utils.general import process_arguments,load_sys_cfg,sat2ml,load_json
+from ml.integrate_svm import integrate_svm
 from ml.svm import SVM
-from scipy import interpolate
-from datetime import datetime
-import netCDF4 as nc
 import numpy as np
 import os.path as osp
 import time
@@ -122,53 +120,6 @@ else:
     save(F,tig_path)
 
 if integrate_path is not None and osp.exists(integrate_path):
-    inp_path = osp.join(sim_path, osp.basename(integrate_path))
-    logging.info('run_svm - integrating results from {} to {}'.format(integrate_path, inp_path))
-    force_copy(integrate_path, inp_path)
-    lons,lats,tign_g = F
-    # read NetCDF integration file 
-    ds = nc.Dataset(inp_path, 'a')
-    # start of simulation
-    start_utc = datetime.strptime(''.join(ds['Times'][0].astype(str).data),'%Y-%m-%d_%H:%M:%S')
-    # dimensions corrected for extra strips
-    m,n = ds.variables['XLONG'].shape[1:]
-    fm,fn = ds.variables['FXLONG'].shape[1:]
-    ifm=int(fm/(m+1)/2)
-    ifn=int(fn/(n+1)/2)
-    ffm=int(fm-1.5*fm/(m+1))
-    ffn=int(fn-1.5*fm/(m+1))
-    # get coordinates from grid file
-    fxlon = ds.variables['FXLONG'][0,ifm:ffm,ifn:ffn].data
-    fxlat = ds.variables['FXLAT'][0,ifm:ffm,ifn:ffn].data
-    # scale tign_g to seconds
-    tign_g *= 24.*3600. 
-    # correcting time from start of simulation
-    seconds = (start_utc-from_utc).total_seconds() 
-    tign_g -= seconds
-    # define outside time as 2 days after maximum time
-    outside_time = np.nanmax(tign_g) + 2*24*3600
-    # setting minimal time to min_time
-    tign_g[tign_g < min_time] = min_time
-    # set maximal value and non-data values to outside time
-    tign_g[tign_g == np.nanmax(tign_g)] = outside_time
-    tign_g[np.isnan(tign_g)] = outside_time
-    # interpolate tign_g at the fire mesh
-    points = np.c_[np.ravel(lons), np.ravel(lats)]
-    values = np.ravel(tign_g)
-    TIGN_G = interpolate.griddata(points, values, (fxlon,fxlat))
-    # setting minimal time to min_time
-    TIGN_G[TIGN_G < min_time] = min_time
-    # set maximal value and non-data values to outside time
-    TIGN_G[TIGN_G > outside_time] = outside_time
-    TIGN_G[np.isnan(TIGN_G)] = outside_time
-    # read existing fuel category
-    NFUEL_CAT_ = ds.variables['NFUEL_CAT'][0].data
-    # masking unburnable places in constructed fire arrival time
-    TIGN_G[NFUEL_CAT_[ifm:ffm,ifn:ffn] == 14.] = outside_time
-    # fill fire arrival time in wrfinput file
-    TIGN_G_ = np.ones(NFUEL_CAT_.shape)*outside_time
-    TIGN_G_[ifm:ffm,ifn:ffn] = TIGN_G
-    ds.variables['TIGN_G'][0] = TIGN_G_
-    ds.close()
+    integrate_svm(sim_path, integrate_path, min_time=min_time)
 else:
     logging.warning('run_svm - integration could not be performed, no integrate_path specified in job json file')

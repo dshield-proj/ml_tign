@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 if [ $# -eq 0 ]
   then
-     echo usage: ./retrieve_sat.sh input.json
+     echo usage: $0 input.json
      exit 1
 fi
 cd $(dirname "$0")
