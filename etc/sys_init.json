@@ -1,4 +1,5 @@
 {
+  "timeout": 10,
   "sleep_seconds": 5,
   "download_sleep_seconds": 5,
   "max_retries": 5,

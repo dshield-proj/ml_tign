@@ -1,3 +1,4 @@
 {
-  "appkey" : "your_appkey_from_earthdata"
+  "laads" : "your_appkey_laads_from_earthdata",
+  "nrt" : "your_appkey_nrt_from_earthdata"
 }
