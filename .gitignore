@@ -127,3 +127,14 @@ dmypy.json
 
 # Pyre type checker
 .pyre/
+
+# input/output directories
+/ingest/
+/work/
+/jobs/
+
+# config files
+etc/cluster.sub
+etc/svm.json
+etc/sys.json
+etc/tokens.json
