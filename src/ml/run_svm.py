@@ -37,12 +37,13 @@ min_time = js.get('min_time', 60)              # minimum time in fire arrival ti
 # define paths to simulation
 sat_path = osp.join(sim_path, 'satdata')
 data_path = osp.join(sim_path, 'ml_data')
+other_path = osp.join(sim_path, 'other_data')
 svm_path = osp.join(sim_path, 'svm_model')
 tig_path = osp.join(sim_path, 'tign_g')
 
 if osp.exists(data_path):
     # read existing SVM data file
-    X,y,c,from_utc = load(data_path)
+    X,y,c,_ = load(data_path)
 else:
     if osp.exists(sat_path):
         # process satellite information
@@ -51,12 +52,23 @@ else:
         js = load_json(job_path)
         from_utc = str_to_dt(js['start_utc'])
         data = load('work/creek_2022-04-20_21:12:14/satdata')
-        X,y,c = sat2ml(data, from_utc)
+        ml_data = sat2ml(data, from_utc)
+        if ml_data is None:
+            logging.error('run_svm - no satellite data found')
+            sys.exit(1)
+        X,y,c = ml_data
         save((X,y,c,from_utc),'work/creek_2022-04-20_21:12:14/ml_data')
         del data
     else:
         logging.error('run_svm - not sufficient data to run SVM, re-run simulation')
         sys.exit(1)
+
+if osp.exists(other_path):
+    # read existing SVM data file
+    X_,y_,c_,_ = load(data_path)
+    X = np.concatenate((X_,X))
+    y = np.concatenate((y_,y))
+    c = np.concatenate((c_,c))
 
 if osp.exists(svm_path):
     # load SVM model

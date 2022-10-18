@@ -7,7 +7,7 @@
   "ingest_path": "ingest",
   "log_path": "logs",
   "sys_install_path": "/path/to/ml_tign",
-  "wget" : "/opt/local/bin/wget",
+  "wget" : "/path/to/wget",
   "wget_options": ["--read-timeout=1","--limit-rate=10m","--random-wait"],
   "qsubmit": "sbatch"
 } 

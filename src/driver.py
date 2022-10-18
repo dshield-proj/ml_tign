@@ -5,12 +5,15 @@
 from job import Job
 from ingest.MODIS import Terra,Aqua
 from ingest.VIIRS import SNPP
+from perims.perimeters import Perimeters
+from utils.times import str_to_dt
 from utils.general import json_join, sat2ml
 from utils.saveload import save
 from vis.sat_collection import SatCollection
 
 from multiprocessing import Process,Queue
 from subprocess import check_output
+import numpy as np
 import os.path as osp
 import sys,logging,traceback,json
 
@@ -72,8 +75,42 @@ class Driver(object):
         """
         self.job.manifest = json_join(self.job.job_path, self.job.sat_sources)
         data = SatCollection(self.job).process_data()
-        X,y,c = sat2ml(data, self.job.from_utc)
-        save((X,y,c,self.job.from_utc),osp.join(self.job.job_path,'ml_data'))
+        if len(data):
+            X,y,c = sat2ml(data, self.job.from_utc)
+            save((X,y,c,self.job.from_utc),osp.join(self.job.job_path,'ml_data'))
+            return X,y,c
+        else:
+            logging.warning('Driver.read_sat_data - any satellite data found')
+            return None
+
+    def read_external_data(self):
+        """
+        This function reads other external data sources.
+        """
+        js = json.load(open(self.job.job_path))
+        self.igns = js.get('igns',None)
+        self.perim_path = js.get('perim_path',None)
+        X = np.empty((0,3))
+        y = np.empty((0,1))
+        c = np.empty((0,1))
+        if isinstance(self.igns,list) and len(js['igns']):
+            xx = np.array([ign[0] for ign in js['igns']])
+            yy = np.array([ign[1] for ign in js['igns']])
+            tt = np.array([str_to_dt(ign[2]) for ign in js['igns']])
+            Xi = np.c_[xx,yy,tt]
+            yi = np.ones(len(Xi))
+            ci = np.ones(len(Xi))*100.
+            X = np.concatenate((X,Xi))
+            y = np.concatenate((y,yi))
+            c = np.concatenate((c,ci))
+        if isinstance(self.perim_path,str) and osp.exists(self.perim_path):
+            perims = Perimeters(self.perim_path)
+            Xs,ys,cs = perims.to_ml(from_utc=self.job.from_utc, bounds=self.job.bounds)
+            X = np.concatenate((X,Xs))
+            y = np.concatenate((y,ys))
+            c = np.concatenate((c,cs))
+        if len(X):
+            save((X,y,c,self.job.from_utc),osp.join(self.job.job_path,'other_data'))
         return X,y,c
 
     def run_svm(self):
@@ -127,5 +164,7 @@ if __name__=='__main__':
     dv.retrieve_sat_data()
     # read satellite data
     dv.read_sat_data()
+    # read other data sources
+    dv.read_external_data()
     # run ML estimation
     dv.run_svm()

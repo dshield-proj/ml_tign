@@ -5,6 +5,6 @@
 #SBATCH --job-name=SVM      # job name
 
 cd {sys_install_path} 
-source /home/afarguell/.conda_init
+source $HOME/.bashrc
 conda activate wrfx
 ./run_svm.sh {job_name} >& logs/{job_name}.log

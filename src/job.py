@@ -33,6 +33,10 @@ class Job(Dict):
         self.from_utc = str_to_dt(self.start_utc)
         self.to_utc = str_to_dt(self.end_utc)
         self.times = (self.from_utc,self.to_utc)
+        self.sat_sources = self.get('sat_sources',[])
+        self.igns = self.get('igns',None) 
+        self.perim_path = self.get('perim_path',None) 
+        self.integrate_path = self.get('integrate_path',None) 
         # verify inputs
         verify_inputs(self)
 
