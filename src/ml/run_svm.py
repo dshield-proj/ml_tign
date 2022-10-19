@@ -65,7 +65,7 @@ else:
 
 if osp.exists(other_path):
     # read existing SVM data file
-    X_,y_,c_,_ = load(data_path)
+    X_,y_,c_,_ = load(other_path)
     X = np.concatenate((X_,X))
     y = np.concatenate((y_,y))
     c = np.concatenate((c_,c))

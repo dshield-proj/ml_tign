@@ -22,6 +22,7 @@ if not osp.exists(sim_path):
 
 job_path = osp.join(sim_path,'job.json')
 data_path = osp.join(sim_path,'ml_data')
+other_path = osp.join(sim_path,'other_data')
 svm_path = osp.join(sim_path,'svm_model')
 tig_path = osp.join(sim_path,'tign_g')
 
@@ -33,6 +34,11 @@ if osp.exists(data_path):
 else:
     logging.error('plot_svm - not a valid ml data path {}'.format(data_path))
     sys.exit(1)
+if osp.exists(other_path):
+    X_,y_,c_,_ = load(other_path)
+    X = np.concatenate((X_,X))
+    y = np.concatenate((y_,y))
+    c = np.concatenate((c_,c))
 if osp.exists(svm_path):
     svm = SVM.load_model(svm_path)    
 else:
