@@ -47,7 +47,7 @@ else:
 if osp.exists(tig_path):
     F = load(tig_path)
 else:
-    logging,error('plot_svm - not a valid tign path {}'.format(tig_path))
+    logging.error('plot_svm - not a valid tign path {}'.format(tig_path))
     sys.exit(1)
 Fx, Fy, Fz = np.array(F[0]), np.array(F[1]), np.array(F[2])
 col = [(0, .5, 0), (.5, 0, 0)]
