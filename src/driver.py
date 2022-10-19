@@ -96,7 +96,7 @@ class Driver(object):
         if isinstance(self.igns,list) and len(js['igns']):
             xx = np.array([ign[0] for ign in js['igns']])
             yy = np.array([ign[1] for ign in js['igns']])
-            tt = np.array([str_to_dt(ign[2]) for ign in js['igns']])
+            tt = np.array([dt_to_num(str_to_dt(ign[2])) for ign in js['igns']])
             Xi = np.c_[xx,yy,tt]
             yi = np.ones(len(Xi))
             ci = np.ones(len(Xi))*100.
