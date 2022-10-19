@@ -87,7 +87,7 @@ class Driver(object):
         """
         This function reads other external data sources.
         """
-        js = json.load(open(self.job.job_path))
+        js = json.load(open(osp.join(self.job.job_path,'job.json')))
         self.igns = js.get('igns',None)
         self.perim_path = js.get('perim_path',None)
         X = np.empty((0,3))
