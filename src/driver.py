@@ -6,7 +6,7 @@ from job import Job
 from ingest.MODIS import Terra,Aqua
 from ingest.VIIRS import SNPP
 from perims.perimeters import Perimeters
-from utils.times import str_to_dt
+from utils.times import str_to_dt,dt_to_num
 from utils.general import json_join, sat2ml
 from utils.saveload import save
 from vis.sat_collection import SatCollection
@@ -96,7 +96,9 @@ class Driver(object):
         if isinstance(self.igns,list) and len(js['igns']):
             xx = np.array([ign[0] for ign in js['igns']])
             yy = np.array([ign[1] for ign in js['igns']])
-            tt = np.array([dt_to_num(str_to_dt(ign[2])) for ign in js['igns']])
+            tscale = 24.*3600.
+            scale = self.job.from_utc.timestamp()
+            tt = np.array([(dt_to_num(str_to_dt(ign[2]))-scale)/tscale for ign in js['igns']])
             Xi = np.c_[xx,yy,tt]
             yi = np.ones(len(Xi))
             ci = np.ones(len(Xi))*100.
@@ -125,7 +127,7 @@ class Driver(object):
             with open(script_path, 'w') as f:
                 f.write(script_tmpl.format(**self.job))
             logging.info('run_svm - submitting SVM to queue system')
-            ret = check_output([qsub, script_path], cwd=self.job.workspace_path).decode()
+            ret = check_output([qsub, script_path], cwd=self.job.job_path).decode()
             logging.info('run_svm - {}'.format(ret))
             logging.info('run_svm - check progress on {}.log'.format(log_path))
         else:
