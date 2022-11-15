@@ -5,7 +5,6 @@
 from job import Job
 from ingest.MODIS import Terra,Aqua
 from ingest.VIIRS import SNPP
-from perims.perimeters import Perimeters
 from utils.times import str_to_dt,dt_to_num
 from utils.general import json_join, sat2ml
 from utils.saveload import save
@@ -106,11 +105,16 @@ class Driver(object):
             y = np.concatenate((y,yi))
             c = np.concatenate((c,ci))
         if isinstance(self.perim_path,str) and osp.exists(self.perim_path):
-            perims = Perimeters(self.perim_path)
-            Xs,ys,cs = perims.to_ml(from_utc=self.job.from_utc, bounds=self.job.bounds)
-            X = np.concatenate((X,Xs))
-            y = np.concatenate((y,ys))
-            c = np.concatenate((c,cs))
+            try:
+                from perims.perimeters import Perimeters
+            except:
+                logging.warning('perims package not found, skipping perimeters processing')
+            else:    
+                perims = Perimeters(self.perim_path)
+                Xs,ys,cs = perims.to_ml(from_utc=self.job.from_utc, bounds=self.job.bounds)
+                X = np.concatenate((X,Xs))
+                y = np.concatenate((y,ys))
+                c = np.concatenate((c,cs))
         if len(X):
             save((X,y,c,self.job.from_utc),osp.join(self.job.job_path,'other_data'))
         return X,y,c
