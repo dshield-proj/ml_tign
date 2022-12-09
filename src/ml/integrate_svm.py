@@ -1,3 +1,7 @@
+#
+# Angel Farguell, WIRC (SJSU)
+#
+
 from wrf.wrf_file import WRFFile
 from utils.general import load_sys_cfg,process_arguments,force_copy
 from utils.saveload import load

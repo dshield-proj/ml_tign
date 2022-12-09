@@ -1,3 +1,7 @@
+#
+# Angel Farguell, WIRC (SJSU)
+#
+
 from utils.general import json_join
 import utils.saveload as sl
 from vis.sat_granule import TerraGranule,AquaGranule,SNPPGranule

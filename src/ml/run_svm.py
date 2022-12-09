@@ -1,3 +1,7 @@
+#
+# Angel Farguell, WIRC (SJSU)
+#
+
 from utils.saveload import load, save
 from utils.times import str_to_dt
 from utils.general import process_arguments,load_sys_cfg,sat2ml,load_json
@@ -35,6 +39,7 @@ search = js.get('search', False)               # CV grid search to tune hyperpar
 min_time = js.get('min_time', 60)              # minimum time in fire arrival time in seconds
 
 # define paths to simulation
+job_path = osp.join(sim_path, 'job.json')
 sat_path = osp.join(sim_path, 'satdata')
 data_path = osp.join(sim_path, 'ml_data')
 other_path = osp.join(sim_path, 'other_data')
@@ -48,16 +53,15 @@ else:
     if osp.exists(sat_path):
         # process satellite information
         logging.info('run_svm - reading satellite data')
-        job_path = osp.join(sys_cfg['workspace_path'],sim_id,'job.json')
         js = load_json(job_path)
         from_utc = str_to_dt(js['start_utc'])
-        data = load('work/creek_2022-04-20_21:12:14/satdata')
+        data = load(sat_path)
         ml_data = sat2ml(data, from_utc)
         if ml_data is None:
             logging.error('run_svm - no satellite data found')
             sys.exit(1)
         X,y,c = ml_data
-        save((X,y,c,from_utc),'work/creek_2022-04-20_21:12:14/ml_data')
+        save((X,y,c,from_utc),data_path)
         del data
     else:
         logging.error('run_svm - not sufficient data to run SVM, re-run simulation')

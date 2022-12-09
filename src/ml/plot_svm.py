@@ -1,3 +1,7 @@
+#
+# Angel Farguell, WIRC (SJSU)
+#
+
 from utils.saveload import load
 from utils.general import load_sys_cfg
 from ml.svm import SVM

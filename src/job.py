@@ -1,5 +1,5 @@
 #
-# Angel Farguell, CU Denver
+# Angel Farguell, WIRC (SJSU)
 #
 
 from utils.general import Dict, load_sys_cfg, make_dir, process_arguments, process_bounds

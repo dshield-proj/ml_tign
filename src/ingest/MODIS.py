@@ -1,5 +1,5 @@
 #
-# Angel Farguell, CU Denver
+# Angel Farguell, WIRC (SJSU)
 #
 
 from __future__ import absolute_import

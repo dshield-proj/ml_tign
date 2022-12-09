@@ -1,3 +1,7 @@
+#
+# Angel Farguell, WIRC (SJSU)
+#
+
 from sklearn.neighbors import KNeighborsClassifier
 from collections import Counter
 import numpy as np

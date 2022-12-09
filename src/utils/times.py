@@ -1,17 +1,25 @@
 #
-# Angel Farguell, CU Denver
+# Angel Farguell,  WIRC (SJSU)
 #
 
 from datetime import datetime
 import logging
 
 def utc_now():
-    # UTC datetime now
+    """
+    Return UTC datetime now
+
+    :return: UTC datetime now
+    """
     dnow = datetime.utcnow()
     return dnow
 
 def local_now():
-    # local datetime now
+    """
+    Return local datetime now
+
+    :return: local datetime now
+    """
     dnow = datetime.now()
     return dnow
 
@@ -80,5 +88,9 @@ def esmf_to_dt(t_str):
     return str_to_dt(t_str,fmt="%Y-%m-%dT%H:%M:%SZ")
 
 def esmf_now():
-    # ESMF datetime now
+    """
+    Return ESMF datetime now
+
+    :return: ESMF datetime now
+    """
     return dt_to_str(local_now())

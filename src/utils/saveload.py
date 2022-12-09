@@ -1,4 +1,7 @@
-# a simple utility to save to file and load back
+#
+# Angel Farguell, WIRC (SJSU)
+#
+
 import pickle
 
 def save(obj,file):

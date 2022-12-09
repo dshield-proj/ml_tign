@@ -1,5 +1,5 @@
 #
-# Angel Farguell, CU Denver
+# Angel Farguell, WIRC (SJSU)
 #
 
 import datetime, logging

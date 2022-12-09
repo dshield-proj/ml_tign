@@ -1,3 +1,7 @@
+#
+# Angel Farguell, WIRC (SJSU)
+#
+
 from utils.general import Dict
 from utils.times import str_to_dt,dt_to_num
 

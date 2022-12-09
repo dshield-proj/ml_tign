@@ -1,5 +1,5 @@
 #
-# Angel Farguell, CU Denver
+# Angel Farguell, WIRC (SJSU)
 #
 
 from job import Job
