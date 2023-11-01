@@ -57,10 +57,13 @@ Fx, Fy, Fz = np.array(F[0]), np.array(F[1]), np.array(F[2])
 col = [(0, .5, 0), (.5, 0, 0)]
 cm_GR = colors.LinearSegmentedColormap.from_list('GrRd',col,N=2)
 fig = plt.figure()
-ax = fig.gca(projection='3d')
+ax = fig.add_subplot(projection='3d')
 fig.suptitle("Plotting the SVM 3D graph function")
 # plotting original data
-ax.scatter(X[svm.sample_indices, 0], X[svm.sample_indices, 1], X[svm.sample_indices, 2], c=y[svm.sample_indices], cmap=cm_GR, s=1., alpha=.5, vmin=y.min(), vmax=y.max())
+if 'sample_indices' in svm.__dict__:
+    ax.scatter(X[svm.sample_indices, 0], X[svm.sample_indices, 1], X[svm.sample_indices, 2], c=y[svm.sample_indices], cmap=cm_GR, s=1., alpha=.5, vmin=y.min(), vmax=y.max())
+else:
+    ax.scatter(X[:,0], X[:,1], X[:,2], c=y, cmap=cm_GR, s=1., alpha=.5, vmin=y.min(), vmax=y.max())
 # plotting fire arrival time
 ax.plot_wireframe(Fx, Fy, Fz, color='orange', alpha=.5)
 ax.set_xlabel("Longitude")

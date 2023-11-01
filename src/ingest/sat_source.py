@@ -153,14 +153,14 @@ class SatSource(object):
 
         return gmetas
 
-    def download_data(self, urls, token):
+    def download_data(self, urls, tokens):
         """
         Download a satellite file from a satellite service
 
         :param urls: the URLs of the file
-        :param token: key to use for the download or None if not
+        :param tokens: keys to use for the download or None if not
         """
-        for url in urls:
+        for url,token in zip(urls,tokens):
             logging.info('download_sat - downloading {0} satellite data from {1}'.format(self.prefix, url))
             sat_name = osp.basename(url)
             sat_path = osp.join(self.ingest_dir,sat_name)
@@ -193,11 +193,13 @@ class SatSource(object):
                 fire_meta = metas['fire'][g_id]
                 logging.info('retrieve_metas - downloading product id {}'.format(g_id))
                 urls = [geo_meta['links'][0]['href'],geo_meta.get('archive_url')]
-                m_geo = self.download_data(urls,self.datacenter_to_token(geo_meta['data_center']))
+                tokens = [self.datacenter_to_token(geo_meta['data_center']),self.datacenter_to_token('LAADS')]
+                m_geo = self.download_data(urls,tokens)
                 if m_geo:
                     geo_meta.update(m_geo)
                     urls = [fire_meta['links'][0]['href'],fire_meta.get('archive_url')]
-                    m_fire = self.download_data(urls,self.datacenter_to_token(fire_meta['data_center']))
+                    tokens = [self.datacenter_to_token(fire_meta['data_center']),self.datacenter_to_token('LAADS')]
+                    m_fire = self.download_data(urls,tokens)
                     if m_fire:
                         fire_meta.update(m_fire)
                         manifest.update({g_id: {
@@ -261,4 +263,4 @@ class SatSource(object):
     fire_nrt_col=None
     base_url='https://ladsweb.modaps.eosdis.nasa.gov/archive/allData'
     base_url_nrt='https://nrt3.modaps.eosdis.nasa.gov/api/v2/content/archives/allData'
-    min_file_size = 10000
+    min_file_size = 30000

@@ -31,12 +31,26 @@ integrate_path = js.get('integrate_path', '')  # path to wrfinput_d03 file to in
 min_conf = js.get('min_conf', 70)              # minimum confidence of satellite data
 min_grid_size = js.get('min_grid_size', 500)   # minimum horizontal grid size
 dt_minutes = js.get('dt_minutes', 120)         # temporal resolution in minutes
+under = js.get('under', True)                  # run under-sampling of observations to delete ground detections
 C = js.get('C', None)                          # maximum penalization term (hyperparameter RBF)
 gamma = js.get('gamma', None)                  # gamma from gaussian term (hyperparameter RBF)
 influ_km = js.get('influ_km', 2)               # horizontal influence in kilometers to estimate hyperparameter gamma
 influ_days = js.get('influ_days', 1)           # temporal influence in days to scale temporal dimension
 search = js.get('search', False)               # CV grid search to tune hyperparameters
 min_time = js.get('min_time', 60)              # minimum time in fire arrival time in seconds
+logging.info('run_svm - SVM parameters: {}'.format({
+    'integrate_path': integrate_path,
+    'min_conf': min_conf,
+    'min_grid_size': min_grid_size,
+    'dt_minutes': dt_minutes,
+    'under': under,
+    'C': C,
+    'gamma': gamma,
+    'influ_km': influ_km,
+    'influ_days': influ_days,
+    'search': search,
+    'min_time': min_time
+}))
 
 # define paths to simulation
 job_path = osp.join(sim_path, 'job.json')
@@ -94,8 +108,9 @@ else:
         # set gamma parameter
         svm.gamma = gamma
     # set influence in kilometers and days
-    svm.influ_kml = influ_km
+    svm.influ_km = influ_km
     svm.influ_days = influ_days
+    svm.under = under
     # fit SVM model
     t1 = time.time()
     if search:

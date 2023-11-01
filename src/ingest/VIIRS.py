@@ -30,7 +30,8 @@ class SNPP(VIIRS):
     fire_prefix='VNP14'
     geo_nrt_prefix='VNP03MOD_NRT'
     fire_nrt_prefix='VNP14_NRT'
-    geo_collection_id='C1344456864-LAADS'
+    # for searching collections https://search.earthdata.nasa.gov/search
+    geo_collection_id='C2105092427-LAADS'
     fire_collection_id='C1392010612-LPDAAC_ECS'
     geo_nrt_collection_id='C1412085464-LANCEMODIS'
     fire_nrt_collection_id='C1538921885-LANCEMODIS'
@@ -57,8 +58,9 @@ class SNPPHR(VIIRS):
     fire_prefix='VNP14IMG'
     geo_nrt_prefix='VNP03IMG_NRT'
     fire_nrt_prefix='VNP14IMG_NRT'
+    # for searching collections https://search.earthdata.nasa.gov/search
     geo_collection_id='C1344460841-LAADS'
-    fire_collection_id=''
+    fire_collection_id=None
     geo_nrt_collection_id='C1412839136-LANCEMODIS'
     fire_nrt_collection_id='C1344295580-LANCEMODIS'
     platform='S-NPP'
@@ -84,8 +86,9 @@ class NOAA20(VIIRS):
     fire_prefix='VJ114'
     geo_nrt_prefix='VJ103MOD_NRT'
     fire_nrt_prefix='VJ114_NRT'
+    # for searching collections https://search.earthdata.nasa.gov/search
     geo_collection_id='C1624979410-LAADS'
-    fire_collection_id=None
+    fire_collection_id='C2545310869-LPCLOUD'
     geo_nrt_collection_id='C1604697279-LANCEMODIS'
     fire_nrt_collection_id=None
     platform='NOAA-20'
@@ -105,10 +108,11 @@ class NOAA20HR(VIIRS):
     prefix='VJ1HR'
     geo_prefix='VJ103IMG'
     fire_prefix='VJ114IMG'
+    # for searching collections https://search.earthdata.nasa.gov/search
     geo_nrt_prefix='VJ103IMG_NRT'
     fire_nrt_prefix='VJ114IMG_NRT'
     geo_collection_id='C1626204226-LAADS'
-    fire_collection_id=''
+    fire_collection_id=None
     geo_nrt_collection_id='C1604644159-LANCEMODIS'
-    fire_nrt_collection_id=''
+    fire_nrt_collection_id=None
     platform='NOAA-20'

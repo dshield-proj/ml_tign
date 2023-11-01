@@ -2,6 +2,7 @@
     "min_conf": 0,
     "min_grid_size": null,
     "dt_minutes": 60,
+    "under": true,
     "C": null,
     "gamma": null,
     "influ_km": 2,

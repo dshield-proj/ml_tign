@@ -36,8 +36,9 @@ class Terra(MODIS):
     fire_prefix='MOD14'
     geo_nrt_prefix='MOD03'
     fire_nrt_prefix='MOD14'
+    # for searching collections https://search.earthdata.nasa.gov/search
     geo_collection_id='C1379767668-LAADS'
-    fire_collection_id='C193529945-LPDAAC_ECS'
+    fire_collection_id='C2271754179-LPCLOUD'
     geo_nrt_collection_id='C1426422512-LANCEMODIS'
     fire_nrt_collection_id='C1219250604-LANCEMODIS'
     platform='Terra'
@@ -59,8 +60,9 @@ class Aqua(MODIS):
     fire_prefix='MYD14'
     geo_nrt_prefix='MYD03'
     fire_nrt_prefix='MYD14'
+    # for searching collections https://search.earthdata.nasa.gov/search
     geo_collection_id='C1379841358-LAADS'
-    fire_collection_id='C193529462-LPDAAC_ECS'
+    fire_collection_id='C2278858993-LPCLOUD'
     geo_nrt_collection_id='C1426640814-LANCEMODIS'
     fire_nrt_collection_id='C1219248602-LANCEMODIS'
     platform='Aqua'

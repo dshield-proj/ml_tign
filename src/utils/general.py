@@ -140,15 +140,15 @@ def process_arguments(sys_cfg,job_file):
     This is processed after the configuration is updated by the job json file.
     """
     args = sys_cfg
-    # load job JSON and merge job arguments into sys configuration options
-    job_args = load_json(job_file,critical=True)
-    args.update(job_args)
     # load svm configuration if etc/svm.json exists
     svm_args = load_json('etc/svm.json')
     args.update(svm_args)
     # load tokens if etc/tokens.json exists
     tokens = load_json('etc/tokens.json')
     args.update({'tokens': tokens})
+    # load job JSON and merge job arguments into sys configuration options
+    job_args = load_json(job_file,critical=True)
+    args.update(job_args)
     return args
 
 def process_bounds(bbox):

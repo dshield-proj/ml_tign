@@ -55,33 +55,43 @@ class SVM(object):
         self.scaler = sklearn.preprocessing.MinMaxScaler()
         X = np.ascontiguousarray(X)
         Xs = self.scaler.fit(X).transform(X)
-        logging.info('SVM.preprocess - performing KNC under-sampling strategy')
-        us = UnderSampler(n_seeds_S=(y==1).sum(),n_jobs=-2)
-        X_us, y_us = us.fit_resample(Xs, y)
-        counter = Counter(y_us)
-        logging.info('SVM.preprocess - {}'.format(counter))
-        prop = max(counter.values())/min(counter.values())
-        if prop > 20:
-            logging.info('SVM.preprocess - performing extra RandomUnderSampler')
-            rus = imblearn.under_sampling.RandomUnderSampler(sampling_strategy=.4)
-            _,y_rus = rus.fit_resample(X_us, y_us) 
-            logging.info('SVM.preprocess - {}'.format(Counter(y_rus)))
-            self.sample_indices = us.sample_indices_[rus.sample_indices_]
+        if 'under' in self.__dict__ and not self.under:
+            logging.warning('SVM.preprocess - selected without under-sampling the data')
         else:
-            self.sample_indices = us.sample_indices_
-        X = X[self.sample_indices,:]
-        y = y[self.sample_indices]
+            logging.info('SVM.preprocess - performing KNC under-sampling strategy')
+            us = UnderSampler(n_seeds_S=(y==1).sum(),n_jobs=-2)
+            X_us, y_us = us.fit_resample(Xs, y)
+            counter = Counter(y_us)
+            logging.info('SVM.preprocess - {}'.format(counter))
+            prop = max(counter.values())/min(counter.values())
+            if prop > 20:
+                logging.info('SVM.preprocess - performing extra RandomUnderSampler')
+                rus = imblearn.under_sampling.RandomUnderSampler(sampling_strategy=.4)
+                _,y_rus = rus.fit_resample(X_us, y_us) 
+                logging.info('SVM.preprocess - {}'.format(Counter(y_rus)))
+                self.sample_indices = us.sample_indices_[rus.sample_indices_]
+            else:
+                self.sample_indices = us.sample_indices_
+            X = X[self.sample_indices,:]
+            y = y[self.sample_indices]
         return self.scaler.transform(X),y
 
     def hyper_opt(self, X):
         # influence in kilometers
         influ_km = self.__dict__.get('influ_km', 2)
+        logging.info('SVM.hyper_opt - influ_km={}'.format(influ_km))
         # domain size x in kilometers
         self.domain_size = (X[:,0].max()-X[:,0].min())*111
         # sigma scaled to [0,1]
         sigma = influ_km/self.domain_size
-        # gamma scaled to [0,1]
-        self.gamma = 1/(2*sigma**2)
+        if 'gamma' not in self.__dict__:
+            # gamma scaled to [0,1]
+            self.gamma = 1/(2*sigma**2)
+        if 'C' not in self.__dict__:
+            # C hyper-parameter approximation
+            self.C = max(100,min(1000, 1e8/len(X))) # 1M+=100, 100K-=1000 
+        # scale parameter grid
+        self.param_grid['C'] *= self.C
         # scale parameter grid
         self.param_grid['gamma'] *= self.gamma 
         # domain size y in kilometers
@@ -89,6 +99,7 @@ class SVM(object):
         if 'influ_days' in self.__dict__:
             # influence in days
             influ_days = self.influ_days
+            logging.info('SVM.hyper_opt - influ_days={}'.format(influ_days))
         else:
             freq_ros = self.__dict__.get('freq_ros', .1)
             # influence in days
@@ -104,25 +115,18 @@ class SVM(object):
     def fit(self, X, y, sample_weight=None):
         if not len(X) or not len(y) or len(X) != len(y):
             raise SVMError('SVM.fit - empty data provided')
-        if 'gamma' not in self.__dict__:
-            # gamma hyper-parameter approximation
-            self.hyper_opt(X)
+        self.hyper_opt(X)
         # compute min-max lon-lat to estimate size of domain and proportion in time
         logging.info('SVM.fit - preprocessing the data')
         X, y = self.preprocess(X, y)
         X *= self.scale_dims
-        if 'C' not in self.__dict__:
-            # C hyper-parameter approximation
-            self.C = max(100,min(1000, 1e8/len(y))) # 1M+=100, 100K-=1000 
-        # scale parameter grid
-        self.param_grid['C'] *= self.C
         # set hyper-parameters to the model
         logging.info('SVM.fit - C={}'.format(self.C))
         logging.info('SVM.fit - gamma={}'.format(self.gamma))
         self.model.C = self.C
         self.model.gamma = self.gamma
         # set sample weight
-        if sample_weight is not None:
+        if sample_weight is not None and 'sample_indices' in self.__dict__:
             sample_weight = sample_weight[self.sample_indices]
         logging.info('SVM.fit - fitting the model with C={} and gamma={}'.format(self.model.C,self.model.gamma))
         # fit SVM model
@@ -137,13 +141,9 @@ class SVM(object):
         logging.info('SVM.grid_cv - preprocessing the data')
         X, y = self.preprocess(X, y)
         X *= self.scale_dims
-        if sample_weight is not None:
+        # set sample weight
+        if sample_weight is not None and 'sample_indices' in self.__dict__:
             sample_weight = sample_weight[self.sample_indices]
-        if 'C' not in self.__dict__:
-            # C hyper-parameter approximation
-            self.C = max(100,min(1000, 1e8/len(y))) # 1M+=100, 100K-=1000 
-        # scale parameter grid
-        self.param_grid['C'] *= self.C
         logging.info('SVM.grid_cv - tunning hyperparameters')
         logging.info('SVM.grid_cv - parameter grid: {}'.format(self.param_grid))
         scorer = sklearn.metrics.make_scorer(sklearn.metrics.f1_score,average='weighted')
