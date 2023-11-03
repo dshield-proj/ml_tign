@@ -17,7 +17,7 @@ class MODIS(SatSource):
     geo_col='61'
     fire_col='61'
     geo_nrt_col='61'
-    fire_nrt_col='6'
+    fire_nrt_col='61'
 
 class Terra(MODIS):
     """

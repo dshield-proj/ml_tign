@@ -192,13 +192,13 @@ class SatSource(object):
             if g_id in metas['fire'].keys():
                 fire_meta = metas['fire'][g_id]
                 logging.info('retrieve_metas - downloading product id {}'.format(g_id))
-                urls = [geo_meta['links'][0]['href'],geo_meta.get('archive_url')]
-                tokens = [self.datacenter_to_token(geo_meta['data_center']),self.datacenter_to_token('LAADS')]
+                urls = [geo_meta.get('archive_url'), geo_meta['links'][0]['href']]
+                tokens = [self.datacenter_to_token('LAADS'), self.datacenter_to_token(geo_meta['data_center'])]
                 m_geo = self.download_data(urls,tokens)
                 if m_geo:
                     geo_meta.update(m_geo)
-                    urls = [fire_meta['links'][0]['href'],fire_meta.get('archive_url')]
-                    tokens = [self.datacenter_to_token(fire_meta['data_center']),self.datacenter_to_token('LAADS')]
+                    urls = [fire_meta.get('archive_url'), fire_meta['links'][0]['href']]
+                    tokens = [self.datacenter_to_token('LAADS'), self.datacenter_to_token(fire_meta['data_center'])]
                     m_fire = self.download_data(urls,tokens)
                     if m_fire:
                         fire_meta.update(m_fire)

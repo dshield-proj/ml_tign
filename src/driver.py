@@ -4,7 +4,7 @@
 
 from job import Job
 from ingest.MODIS import Terra,Aqua
-from ingest.VIIRS import SNPP
+from ingest.VIIRS import SNPP,NOAA20
 from utils.times import str_to_dt,dt_to_num
 from utils.general import json_join, sat2ml
 from utils.saveload import save
@@ -43,6 +43,8 @@ class Driver(object):
             sat_objs.append(Aqua(js))
         if 'SNPP' in sat_list:
             sat_objs.append(SNPP(js))
+        if 'NOAA20' in sat_list:
+            sat_objs.append(NOAA20(js))
         return sat_objs
 
     def retrieve_sat_data(self):
