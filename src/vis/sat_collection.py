@@ -4,7 +4,7 @@
 
 from utils.general import json_join
 import utils.saveload as sl
-from vis.sat_granule import TerraGranule,AquaGranule,SNPPGranule
+from vis.sat_granule import TerraGranule,AquaGranule,SNPPGranule,NOAA20Granule
 
 import os.path as osp
 import logging,sys
@@ -51,6 +51,11 @@ class SatCollection(object):
                     logging.info('SatCollection.process_data - processing granule {}'.format(key))
                     sys.stdout.flush()
                     granules.update({'VNP_'+key: SNPPGranule(granule,self.bounds).read_granule()})
+            elif source == 'NOAA20':
+                for key,granule in self.manifest[source].items():
+                    logging.info('SatCollection.process_data - processing granule {}'.format(key))
+                    sys.stdout.flush()
+                    granules.update({'VJ1_'+key: NOAA20Granule(granule,self.bounds).read_granule()})
             else:
                 logging.warning('SatCollection.process_data: sat source {} not existent'.format(source))
         logging.debug('SatCollection.process_data: granules proccesed {}'.format(list(granules.keys())))

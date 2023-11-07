@@ -88,7 +88,7 @@ class Driver(object):
         """
         This function reads other external data sources.
         """
-        js = json.load(open(osp.join(self.job.job_path,'job.json')))
+        js = self.job
         self.igns = js.get('igns',None)
         self.perim_path = js.get('perim_path',None)
         X = np.empty((0,3))
@@ -98,7 +98,7 @@ class Driver(object):
             xx = np.array([ign[0] for ign in js['igns']])
             yy = np.array([ign[1] for ign in js['igns']])
             tscale = 24.*3600.
-            scale = self.job.from_utc.timestamp()
+            scale = js.from_utc.timestamp()
             tt = np.array([(dt_to_num(str_to_dt(ign[2]))-scale)/tscale for ign in js['igns']])
             Xi = np.c_[xx,yy,tt]
             yi = np.ones(len(Xi))
@@ -108,17 +108,18 @@ class Driver(object):
             c = np.concatenate((c,ci))
         if isinstance(self.perim_path,str) and osp.exists(self.perim_path):
             try:
-                from perims.perimeters import Perimeters
+                from perims import perimeters
+                sys.modules['perimeters'] = perimeters
             except:
                 logging.warning('perims package not found, skipping perimeters processing')
             else:    
-                perims = Perimeters(self.perim_path)
-                Xs,ys,cs = perims.to_ml(from_utc=self.job.from_utc, bounds=self.job.bounds)
+                perims = perimeters.Perimeters(self.perim_path)
+                Xs,ys,cs = perims.to_ml(from_utc=js.from_utc, bounds=js.bounds)
                 X = np.concatenate((X,Xs))
-                y = np.concatenate((y,ys))
-                c = np.concatenate((c,cs))
+                y = np.concatenate((y,ys[:,np.newaxis]))
+                c = np.concatenate((c,cs[:,np.newaxis]))
         if len(X):
-            save((X,y,c,self.job.from_utc),osp.join(self.job.job_path,'other_data'))
+            save((X,y,c,self.job.from_utc),osp.join(js.job_path,'other_data'))
         return X,y,c
 
     def run_svm(self):

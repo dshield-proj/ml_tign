@@ -79,7 +79,7 @@ class NOAA20(VIIRS):
 
     # instance variables
     id='NOAA20'
-    info_url=''
+    info_url='https://ncc.nesdis.noaa.gov/NOAA-20/index.php'
     info='NOAA-20 Visible Infrared Imaging Radiometer Suite (VIIRS)'
     prefix='VJ1'
     geo_prefix='VJ103MOD'
@@ -107,7 +107,7 @@ class NOAA20HR(VIIRS):
 
     # instance variables
     id='NOAA20HR'
-    info_url=''
+    info_url='https://ncc.nesdis.noaa.gov/NOAA-20/index.php'
     info='NOAA-20 Visible Infrared Imaging Radiometer Suite (VIIRS)'
     prefix='VJ1HR'
     geo_prefix='VJ103IMG'

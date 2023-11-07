@@ -235,6 +235,18 @@ class SNPPGranule(VIIRSGranule):
     prefix='VNP'
     platform='S-NPP'
 
+class NOAA20Granule(VIIRSGranule):
+    """
+    NOAA20 VIIRS (Visible Infrared Imaging Radiometer Suite) satellite source.
+    """
+    def __init__(self, js, bounds):
+        super(NOAA20Granule, self).__init__(js, bounds)
+    
+    # instance variables
+    info_url='https://ncc.nesdis.noaa.gov/NOAA-20/index.php'
+    info='NOAA20 Visible Infrared Imaging Radiometer Suite (VIIRS)'
+    prefix='VJ1'
+    platform='NOAA-20'
 
 def open_file(path_file):
     """
