@@ -15,12 +15,12 @@ The driver of the repository is a sequential process that includes:
 
 The method was originally designed to use L2 Active Fires MODIS and VIIRS satellite data. However, the method is general enough to use any fire or no-fire information in a spatio-temporal space. Therefore, new efforts have centered on using airborne IR fire perimeters, ignition points, etc. These are the currently supported satellite sources:
 
-| Products | Description | Citation |
-| -------- | ------- | ------- |
-| MOD | MODIS Terra L2 AF | |
-| MYD | MODIS Aqua L2 AF | |
-| SNPP | VIIRS S-NPP L2 AF | |
-| NOAA20 | VIIRS NOAA20 L2 AF | |
+| Products | Description |
+| -------- | ------- |
+| MOD | MODIS Terra L2 AF |
+| MYD | MODIS Aqua L2 AF |
+| SNPP | VIIRS S-NPP L2 AF |
+| NOAA20 | VIIRS NOAA20 L2 AF |
 
 ## Requirements
 The repository dependencies can be installed easily using the [Anaconda](https://docs.anaconda.com/free/anaconda/install/index.html) package distribution as follows:
