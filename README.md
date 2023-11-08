@@ -66,13 +66,17 @@ Note: do not modify this file without previous ML experience.
 The available SVM options are:
 | Parameter | Description | Default |
 | -------- | ------- | ------- |
-| min_conf | | |
-| min_grid_size | | |
-| dt_minutes | | |
-| under | | |
-| C | | |
-| gamma | | |
-| influ_km | | |
+| min_conf | Minimum confidence level of L2 AF satellite hotspots | 70 |
+| min_grid_size | Maximum horizontal grid size for the direction with minimum grid size | 500 |
+| dt_minutes | Temporal resolution in minutes | 120 |
+| under | Perform under-sampling of the ground detections to improve the imbalance situation | True |
+| C | SVM hyperparameter that trades off correct classification of training examples against maximization of the decision function’s margin | None |
+| gamma | SVM hyperparameter that defines how far the influence of a single training example reaches, with low values meaning far and high values meaning close | None |
+| influ_km | Horizontal influence in kilometers to estimate hyperparameter gamma | 2 |
+| influ_days | Temporal influence in days to scale temporal dimension | 1 |
+| freq_ros | Typical ROS quantity to compute influence in days from horizontal influence in kilometers (used if influ_days = None) | 0.1 |
+| search | CV grid search to tune hyperparameters (very expensive) | False |
+| min_time | Minimum time in fire arrival time in seconds | 60 |
 
 ## Usage
 The user functionalities are bash script routines in the main directory. The currently supported functionalities are:
