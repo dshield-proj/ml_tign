@@ -3,7 +3,7 @@
     "bbox": [-122.04251098632812,-120.97007751464844,39.3486213684082,40.169677734375],
     "start_utc": "2018-11-08_19:55:00",
     "end_utc": "2018-11-08_21:30:02",
-    "sat_sources": ["Aqua","Terra","SNPP"],
+    "sat_sources": ["Aqua","Terra","SNPP","NOAA20"],
     "igns": null,
     "perim_path": null,
     "integrate_path": null
