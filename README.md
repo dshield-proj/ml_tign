@@ -1,4 +1,4 @@
-# Satellite Data Machine Learning estimation of Fire Arrival Time
+# Machine Learning estimation of Fire Arrival Time from Remote Sensing Data
 
 ## Description
 
