@@ -64,7 +64,7 @@ The available SVM options are:
 | Parameter | Description | Default |
 | -------- | ------- | ------- |
 | min_conf | | |
-| min_grid_size" | | |
+| min_grid_size | | |
 | dt_minutes | | |
 | under | | |
 | C | | |
