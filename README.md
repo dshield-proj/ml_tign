@@ -38,14 +38,16 @@ The user needs to set up the repository by doing the following in *etc* folder:
 cp sys_init.sub sys.sub
 ```
 Modify the path to the global path to your system installation (*pwd* of your *ml_tign* folder). The rest should work for most clusters.
+
 2. Copy the cluster initial file into your new cluster file:
 ```
 cp cluster_init.sub cluster.sub
 ```
 This should work for Ember. If you are in another cluster, you must set the options manually.
+
 3. Copy the tokens initial file into your new tokens file:
 ```
-cp tokens_init.sub tokens.sub
+cp tokens_init.json tokens.json
 ```
 A new Earthdata user can be created at [Earthdata New User](https://urs.earthdata.nasa.gov/users/new). Then, the tokens from the respective data centers can be acquired and replaced in the file ([LAADS](https://ladsweb.modaps.eosdis.nasa.gov) and [LANCE](https://nrt3.modaps.eosdis.nasa.gov)) as follows:
 ```
@@ -54,9 +56,10 @@ A new Earthdata user can be created at [Earthdata New User](https://urs.earthdat
   "nrt" : "nrt_token"
 }
 ```
+
 4. Copy the SVM options initial file into your new SVM options file:
 ```
-cp svm_init.sub svm.sub
+cp svm_init.json svm.json
 ```
 Note: do not modify this file without previous ML experience.
 
