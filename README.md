@@ -1,3 +1,81 @@
-# ML fire arrival time estimation of satellite data
+# Satellite Data Machine Learning estimation of Fire Arrival Time
 
-Machine Learning estimation of fire arrival time using L2 Active Fires MODIS and VIIRS satellite data.
+## Description
+
+Machine Learning estimation of fire progression based on a supervised binary classification method (Support Vector Machines, SVM) separating burning and not burning points in the 3D spatiotemporal space as described in [Farguell et al. 2021](https://www.mdpi.com/2072-4292/13/11/2203). The result from the SVM method is a decision boundary distinguishing between fire and no-fire regions. Then, the minimal time that the separation happens at each location is defined as the fire arrival time matrix, which describes the fire extent at any given time.
+
+The driver of the repository is a sequential process that includes:
+1. Acquisition of L2 AF satellite data based on requested supported sources (including fire mask and geolocation products).
+2. Pre-processing of satellite data into a spatiotemporal dataset. 
+3. Adding external sources (point ignitions and airborne IR fire perimeters).
+4. Estimate hyperparameters based on problem parameters (parameterization from previous knowledge).
+5. Train the ML model that best separates the data.
+6. Evaluate the decision function in parallel for a dedicated mesh by managing an HPC cluster.
+7. Post-process the prediction into fire arrival time by inverse interpolation based on splines.
+
+The method was originally designed to use L2 Active Fires MODIS and VIIRS satellite data. However, the method is general enough to use any fire or no-fire information in a spatio-temporal space. Therefore, new efforts have centered on using airborne IR fire perimeters, ignition points, etc. These are the currently supported satellite sources:
+
+| Products | Description | Citation |
+| -------- | ------- | ------- |
+| MOD | MODIS Terra L2 AF | |
+| MYD | MODIS Aqua L2 AF | |
+| SNPP | VIIRS S-NPP L2 AF | |
+| NOAA20 | VIIRS NOAA20 L2 AF | |
+
+## Requirements
+The repository dependencies can be installed easily using the [Anaconda](https://docs.anaconda.com/free/anaconda/install/index.html) package distribution as follows:
+```python
+conda create -n ml_tign python=3 psutil
+conda activate ml_tign
+conda install -c conda-forge netcdf4 lxml simplekml scipy pyhdf scikit-learn imbalanced-learn
+pip install python-cmr
+```
+
+## Setting up the repository
+The user needs to set up the repository by doing the following in *etc* folder:
+1. Copy the system initial file into your new system file:
+```
+cp sys_init.sub sys.sub
+```
+Modify the path to the global path to your system installation (*pwd* of your *ml_tign* folder). The rest should work for most clusters.
+2. Copy the cluster initial file into your new cluster file:
+```
+cp cluster_init.sub cluster.sub
+```
+This should work for Ember. If you are in another cluster, you must set the options manually.
+3. Copy the tokens initial file into your new tokens file:
+```
+cp tokens_init.sub tokens.sub
+```
+A new Earthdata user can be created at [Earthdata New User](https://urs.earthdata.nasa.gov/users/new). Then, the tokens from the respective data centers can be acquired and replaced in the file ([LAADS](https://ladsweb.modaps.eosdis.nasa.gov) and [LANCE](https://nrt3.modaps.eosdis.nasa.gov)) as follows:
+```
+{
+  "laads" : "laads_token",
+  "nrt" : "nrt_token"
+}
+```
+4. Copy the SVM options initial file into your new SVM options file:
+```
+cp svm_init.sub svm.sub
+```
+Note: do not modify this file without previous ML experience.
+
+The available SVM options are:
+| Parameter | Description | Default |
+| -------- | ------- | ------- |
+| min_conf | | |
+| min_grid_size" | | |
+| dt_minutes | | |
+| under | | |
+| C | | |
+| gamma | | |
+| influ_km | | |
+
+## Usage
+The user functionalities are bash script routines in the main directory. The currently supported functionalities are:
+* aaa
+* 
+
+## References
+
+Farguell A, Mandel J, Haley J, Mallia DV, Kochanski A, Hilburn K. Machine Learning Estimation of Fire Arrival Time from Level-2 Active Fires Satellite Data. Remote Sensing. 2021; 13(11):2203. https://doi.org/10.3390/rs13112203
