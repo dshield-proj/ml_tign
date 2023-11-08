@@ -35,7 +35,7 @@ pip install python-cmr
 The user needs to set up the repository by doing the following in *etc* folder:
 1. Copy the system initial file into your new system file:
 ```
-cp sys_init.sub sys.sub
+cp sys_init.json sys.json
 ```
 Modify the path to the global path to your system installation (*pwd* of your *ml_tign* folder). The rest should work for most clusters.
 
