@@ -96,7 +96,7 @@ To use the functionalities, the main part is to create a job JSON file containin
 * **end_utc:** End time in UTC and string format YYYY-mm-dd_HH:MM:SS
 * **sat_sources:** List of satellite sources. The current supported sources are Terra, Aqua, SNPP, and NOAA20
 * **igns:** Ignition points defined as a list of lists of length 3 defining longitude, latitude, and time in UTC and string format YYYY-mm-dd_HH:MM:SS (for example, 
-[[-121.777,37.882,"2020-08-16_11:00:00"]])
+[[-121.777, 37.882, "2020-08-16_11:00:00"]])
 * **perim_path:** Path to perimeters file that can be parsed using Perimeters object from [fire_init](https://github.com/wirc-sjsu/fire_init) repository
 
 The repository contains an example in jobs/example.json, providing a template for creating new job JSON files.
