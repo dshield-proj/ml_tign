@@ -1,19 +1,15 @@
-#
-# Angel Farguell, WIRC (SJSU)
-#
-
-import logging, time, subprocess, requests, random, os
-from six.moves.urllib import request as urequest
-import os.path as osp
-
 from utils.general import ensure_dir, load_sys_cfg, remove
 
+import logging, time, subprocess, requests, random, os
+from urllib import request as urequest
+import os.path as osp
+
 cfg = load_sys_cfg()
-sleep_seconds=cfg.get('sleep_seconds', 20)
-max_retries_def=cfg.get('max_retries', 3)
-wget=cfg.get('wget','/usr/bin/wget')
-wget_options=cfg.get('wget_options',["--read-timeout=1"])
-download_sleep_seconds=cfg.get('download_sleep_seconds', 5)
+sleep_seconds = cfg.get('sleep_seconds', 20)
+max_retries_def = cfg.get('max_retries', 3)
+wget = cfg.get('wget', '/usr/bin/wget')
+wget_options = cfg.get('wget_options', ["--read-timeout=1"])
+download_sleep_seconds = cfg.get('download_sleep_seconds', 5)
 
 class DownloadError(Exception):
     """
@@ -21,20 +17,29 @@ class DownloadError(Exception):
     """
     pass
 
-def request_url(url,use_urllib2=False,token=None):
+def request_url(url:str, use_urllib2:bool = False, token:str = None):
     """
     Request web url
 
     :param url: the remote URL
-    :param url: the remote URL
+    :param use_urllib2: flag to use urllib2 library
+    :param token: if required token to request data
     """
     if token:
-        r = urequest.urlopen(urequest.Request(url,headers={'Authorization': 'Bearer {}'.format(token)})) if use_urllib2 else requests.get(url, stream=True, headers={'Authorization': 'Bearer {}'.format(token)})   
+        r = urequest.urlopen(
+            urequest.Request(
+                url, headers={'Authorization': 'Bearer {}'.format(token)}
+            )
+        ) if use_urllib2 else requests.get(url, stream=True, 
+                                           headers={'Authorization': 'Bearer {}'.format(token)})   
     else:
         r = urequest.urlopen(url) if use_urllib2 else requests.get(url, stream=True)
     return r
 
-def download_url(url, local_path, max_retries=max_retries_def, sleep_seconds=sleep_seconds, token=None, min_size=1):
+def download_url(
+        url, local_path, max_retries=max_retries_def, 
+        sleep_seconds=sleep_seconds, token=None, min_size=1
+    ):
     """
     Download a remote URL to the location local_path with retries.
 
@@ -47,6 +52,7 @@ def download_url(url, local_path, max_retries=max_retries_def, sleep_seconds=sle
     :param max_retries: how many times we may retry to download the file
     :param sleep_seconds: sleep seconds between retries
     :param token: use a header token if specified
+    :param min_size: minimum size of file to download
     """
     logging.info('download_url - {0} as {1}'.format(url, local_path))
     logging.debug('download_url - if download fails, will try {0} times and wait {1} seconds each time'.format(max_retries, sleep_seconds))
@@ -57,8 +63,8 @@ def download_url(url, local_path, max_retries=max_retries_def, sleep_seconds=sle
     use_urllib2 = url[:6] == 'ftp://'
 
     try:
-        r = request_url(url,use_urllib2,token)
-        content_size = int(r.headers.get('content-length',0))
+        r = request_url(url, use_urllib2, token)
+        content_size = int(r.headers.get('content-length', 0))
     except Exception as e:
         if max_retries > 0:
             logging.info('download_url - {} not found, trying again, retries available {}'.format(url, max_retries))
@@ -69,17 +75,17 @@ def download_url(url, local_path, max_retries=max_retries_def, sleep_seconds=sle
         else:
             raise DownloadError('download_url - failed to download file {}'.format(url))
 
-    logging.info('download_url - {0} as {1}'.format(url,local_path))
+    logging.info('download_url - {0} as {1}'.format(url, local_path))
     remove(local_path)
-    command=[wget,'-O',ensure_dir(local_path),url]
+    command = [wget, '-O', ensure_dir(local_path), url]
     for opt in wget_options:
-        command.insert(1,opt)
-    command.insert(1,'--tries={}'.format(max_retries_def))
+        command.insert(1, opt)
+    command.insert(1, '--tries={}'.format(max_retries_def))
     if token:
-        command.insert(1,'--header=\'Authorization: Bearer {}\''.format(token))
+        command.insert(1, '--header=\'Authorization: Bearer {}\''.format(token))
     logging.info(' '.join(command))
     try:
-        subprocess.call(' '.join(command),shell=True)
+        subprocess.call(' '.join(command), shell=True)
     except:
         logging.warning('download_url - something happen when downloading file, trying again, retries available {}'.format(max_retries))
         if max_retries > 0:
@@ -107,8 +113,8 @@ def download_url(url, local_path, max_retries=max_retries_def, sleep_seconds=sle
             os.remove(local_path)
             raise DownloadError('download_url - failed to download file {}'.format(url))
 
-    # dump the correct file size to an info file next to the grib file
-    # when re-using the GRIB2 file, we check its file size against this record
+    # dump the correct file size to an info file next to the data file
+    # when re-using the data file, we check its file size against this record
     # to avoid using partial files
     info_path = local_path + '.size'
     open(ensure_dir(info_path), 'w').write(str(content_size))

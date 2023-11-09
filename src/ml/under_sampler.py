@@ -1,12 +1,10 @@
-#
-# Angel Farguell, WIRC (SJSU)
-#
-
 from sklearn.neighbors import KNeighborsClassifier
 from collections import Counter
 import numpy as np
 
 class UnderSampler(object):
+    """Under-sampling class to reduce imbalance in the data
+    """    
     def __init__(self, n_neighbors=1, n_seeds_S=1, n_jobs=None):
         self.estimator_ = KNeighborsClassifier(n_neighbors=n_neighbors, n_jobs=n_jobs)
         self.n_neighbors = n_neighbors
@@ -18,7 +16,9 @@ class UnderSampler(object):
         idx_under = np.empty((0,), dtype=int)
         target_class = 0
         idx_maj = np.flatnonzero(y == target_class)
-        sel_idx_maj = np.random.randint(low=0, high=target_stats[target_class], size=self.n_seeds_S)
+        sel_idx_maj = np.random.randint(
+            low=0, high=target_stats[target_class], size=self.n_seeds_
+        )
         idx_maj_sample = idx_maj[sel_idx_maj]
         minority_class_indices = np.flatnonzero(y == class_minority)
         C_indices = np.append(minority_class_indices, idx_maj_sample)

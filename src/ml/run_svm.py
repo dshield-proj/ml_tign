@@ -1,12 +1,9 @@
-#
-# Angel Farguell, WIRC (SJSU)
-#
-
 from utils.saveload import load, save
 from utils.times import str_to_dt
-from utils.general import process_arguments,load_sys_cfg,sat2ml,load_json
+from utils.general import process_arguments, load_sys_cfg, sat2ml, load_json
 from ml.integrate_svm import integrate_svm
 from ml.svm import SVM
+
 import numpy as np
 import os.path as osp
 import time
@@ -19,12 +16,12 @@ if len(sys.argv) != 2:
     sys.exit(1)
 sim_id = sys.argv[1]
 sys_cfg = load_sys_cfg()
-sim_path = osp.join(sys_cfg['workspace_path'],sim_id)
+sim_path = osp.join(sys_cfg['workspace_path'], sim_id)
 if not osp.exists(sim_path):
     logging.error('run_svm - sim_id {} not found'.format(sim_id))
     sys.exit(1)
-job_file = osp.join(sim_path,'job.json')
-js = process_arguments(sys_cfg,job_file)
+job_file = osp.join(sim_path, 'job.json')
+js = process_arguments(sys_cfg, job_file)
 
 # define necessary SVM parameters
 integrate_path = js.get('integrate_path', '')  # path to wrfinput_d03 file to integrate the information
@@ -36,6 +33,7 @@ C = js.get('C', None)                          # maximum penalization term (hype
 gamma = js.get('gamma', None)                  # gamma from gaussian term (hyperparameter RBF)
 influ_km = js.get('influ_km', 2)               # horizontal influence in kilometers to estimate hyperparameter gamma
 influ_days = js.get('influ_days', 1)           # temporal influence in days to scale temporal dimension
+freq_ros = js.get('freq_ros', 0.1)             # typical ROS quantity to compute influence in days from horizontal influence in kilometers (used if influ_days = None)
 search = js.get('search', False)               # CV grid search to tune hyperparameters
 min_time = js.get('min_time', 60)              # minimum time in fire arrival time in seconds
 logging.info('run_svm - SVM parameters: {}'.format({
@@ -48,6 +46,7 @@ logging.info('run_svm - SVM parameters: {}'.format({
     'gamma': gamma,
     'influ_km': influ_km,
     'influ_days': influ_days,
+    'freq_ros': freq_ros,
     'search': search,
     'min_time': min_time
 }))
@@ -74,8 +73,8 @@ else:
         if ml_data is None:
             logging.error('run_svm - no satellite data found')
             sys.exit(1)
-        X,y,c = ml_data
-        save((X,y,c,from_utc),data_path)
+        X, y, c = ml_data
+        save((X, y, c, from_utc), data_path)
         del data
     else:
         logging.error('run_svm - not sufficient data to run SVM, re-run simulation')
@@ -83,10 +82,10 @@ else:
 
 if osp.exists(other_path):
     # read existing SVM data file
-    X_,y_,c_,_ = load(other_path)
-    X = np.concatenate((X_,X))
-    y = np.concatenate((y_,y))
-    c = np.concatenate((c_,c))
+    X_, y_, c_, _ = load(other_path)
+    X = np.concatenate((X_, X))
+    y = np.concatenate((y_, y))
+    c = np.concatenate((c_, c))
 
 if osp.exists(svm_path):
     # load SVM model
@@ -98,7 +97,7 @@ else:
     y = y[c > min_conf]
     c = c[c > min_conf]
     # scale confidence between 0 and 1 giving more weight to higher confidence levels
-    c = c**3/1e6
+    c = c**3 / 1e6
     # define SVM model
     svm = SVM()
     if C is not None:
@@ -114,9 +113,9 @@ else:
     # fit SVM model
     t1 = time.time()
     if search:
-        svm.grid_cv(X,y,c)
+        svm.grid_cv(X, y, c)
     else:
-        svm.fit(X,y,c)
+        svm.fit(X, y, c)
     t2 = time.time()
     logging.info('run_svm - training SVM elapsed time {}s'.format(t2-t1))
     # save SVM model
@@ -128,8 +127,8 @@ if osp.exists(tig_path):
     F = load(tig_path)
 else:
     # compute approximation of horizontal grid size
-    xd = X[:,0].max(axis=0)-X[:,0].min(axis=0)
-    yd = X[:,1].max(axis=0)-X[:,1].min(axis=0)
+    xd = X[:,0].max(axis=0) - X[:,0].min(axis=0)
+    yd = X[:,1].max(axis=0) - X[:,1].min(axis=0)
     # if dimension x is larger than y, y will be set to minimum size and x will be scaled
     # otherwise, the opposite
     if xd >= yd:
@@ -142,7 +141,7 @@ else:
     ti = np.floor(X[:,2].min(axis=0)).astype(int)
     tf = np.floor(X[:,2].max(axis=0)).astype(int)
     # define temporal dimension size
-    nt = np.floor((tf-ti)*24*60/dt_minutes).astype(int)
+    nt = max(10, np.floor((tf-ti)*24*60/dt_minutes).astype(int))
     # calculate fire arrival time
     t1 = time.time()
     F = svm.estimate_tign_g((nx,ny,nt))

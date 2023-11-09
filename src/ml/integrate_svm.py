@@ -1,10 +1,7 @@
-#
-# Angel Farguell, WIRC (SJSU)
-#
-
 from wrf.wrf_file import WRFFile
-from utils.general import load_sys_cfg,process_arguments,force_copy
+from utils.general import load_sys_cfg, process_arguments, force_copy
 from utils.saveload import load
+
 from scipy import interpolate
 from datetime import datetime
 import os.path as osp
@@ -34,7 +31,7 @@ def integrate_svm(sim_path, integrate_path, wrfout_path=None, min_time=60.):
     # read NetCDF integration file 
     ds = nc.Dataset(inp_path, 'a')
     # start of simulation
-    start_utc = datetime.strptime(''.join(ds['Times'][0].astype(str).data),'%Y-%m-%d_%H:%M:%S')
+    start_utc = datetime.strptime(''.join(ds['Times'][0].astype(str).data), '%Y-%m-%d_%H:%M:%S')
     # get coordinates from grid file
     if wrfout_path is None:
         wrf_file = WRFFile(integrate_path)
@@ -56,7 +53,7 @@ def integrate_svm(sim_path, integrate_path, wrfout_path=None, min_time=60.):
     # interpolate tign_g at the fire mesh
     points = np.c_[np.ravel(lons), np.ravel(lats)]
     values = np.ravel(tign_g)
-    TIGN_G = interpolate.griddata(points, values, (fxlon,fxlat))
+    TIGN_G = interpolate.griddata(points, values, (fxlon, fxlat))
     # setting minimal time to min_time
     TIGN_G[TIGN_G < min_time] = min_time
     # set maximal value and non-data values to outside time
@@ -65,10 +62,10 @@ def integrate_svm(sim_path, integrate_path, wrfout_path=None, min_time=60.):
     # read existing fuel category
     NFUEL_CAT_ = ds.variables['NFUEL_CAT'][0].data
     # masking unburnable places in constructed fire arrival time
-    TIGN_G[NFUEL_CAT_[:wrf_file.fm,:wrf_file.fn] == 14.] = outside_time
+    TIGN_G[NFUEL_CAT_[:wrf_file.fm, :wrf_file.fn] == 14.] = outside_time
     # fill fire arrival time in wrfinput file
-    TIGN_G_ = np.ones(NFUEL_CAT_.shape)*outside_time
-    TIGN_G_[:wrf_file.fm,:wrf_file.fn] = TIGN_G
+    TIGN_G_ = np.ones(NFUEL_CAT_.shape) * outside_time
+    TIGN_G_[:wrf_file.fm, :wrf_file.fn] = TIGN_G
     ds.variables['TIGN_G'][0] = TIGN_G_
     ds.close()
 
@@ -88,7 +85,7 @@ if __name__ == '__main__':
     if not osp.exists(sim_path):
         logging.error('integrate_svm - sim_id {} not found'.format(sim_id))
         sys.exit(1)
-    job_file = osp.join(sim_path,'job.json')
-    js = process_arguments(sys_cfg,job_file)
+    job_file = osp.join(sim_path, 'job.json')
+    js = process_arguments(sys_cfg, job_file)
     min_time = js.get('min_time', 60) 
     integrate_svm(sim_path, wrfinput_path, wrfout_path, min_time)

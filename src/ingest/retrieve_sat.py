@@ -1,11 +1,8 @@
-#
-# Angel Farguell, WIRC (SJSU)
-#
+from ingest.MODIS import Terra, Aqua
+from ingest.VIIRS import SNPP, SNPPHR, NOAA20, NOAA20HR
 
 import logging, sys
 from job import Job
-from ingest.MODIS import Terra, Aqua
-from ingest.VIIRS import SNPP, SNPPHR, NOAA20
 
 if __name__ == '__main__':
     # create job
@@ -19,28 +16,31 @@ if __name__ == '__main__':
     logging.info('* Time interval (%s,%s)' % (jb.start_utc, jb.end_utc))
     if 'Terra' in sat_sources:
         logging.info('>> MODIS Terra <<')
-        terra=Terra(jb)
+        terra = Terra(jb)
         # retrieve granules
-        m_terra=terra.retrieve_data()
+        m_terra = terra.retrieve_data()
     if 'Aqua' in sat_sources:
         logging.info('>> MODIS Aqua <<')
-        aqua=Aqua(jb)
+        aqua = Aqua(jb)
         # retrieve granules
-        m_aqua=aqua.retrieve_data()
+        m_aqua = aqua.retrieve_data()
     if 'SNPP' in sat_sources:
         logging.info('>> S-NPP VIIRS <<')
-        snpp=SNPP(jb)
+        snpp = SNPP(jb)
         # retrieve granules
-        m_snpp=snpp.retrieve_data()
+        m_snpp = snpp.retrieve_data()
     if 'SNPP_HR' in sat_sources:
         logging.info('>> High resolution S-NPP VIIRS <<')
-        snpphr=SNPPHR(jb)
+        snpphr = SNPPHR(jb)
         # retrieve granules
-        m_snpphr=snpphr.retrieve_data()
-        print(m_snpphr)
-    if 'NOAA-20' in sat_sources:
+        m_snpphr = snpphr.retrieve_data()
+    if 'NOAA20' in sat_sources:
         logging.info('>> NOAA-20 VIIRS <<')
-        noaa20=NOAA20(jb)
+        noaa20 = NOAA20(jb)
         # retrieve granules
-        m_noaa20=noaa20.retrieve_data()
-
+        m_noaa20 = noaa20.retrieve_data()
+    if 'NOAA20_HR' in sat_sources:
+        logging.info('>> High resolution NOAA-20 VIIRS <<')
+        noaa20hr = NOAA20HR(jb)
+        # retrieve granules
+        m_noaa20hr = noaa20hr.retrieve_data()

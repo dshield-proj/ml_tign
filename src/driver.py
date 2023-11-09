@@ -1,20 +1,16 @@
-#
-# Angel Farguell, WIRC (SJSU)
-#
-
 from job import Job
-from ingest.MODIS import Terra,Aqua
-from ingest.VIIRS import SNPP,NOAA20
-from utils.times import str_to_dt,dt_to_num
+from ingest.MODIS import Terra, Aqua
+from ingest.VIIRS import SNPP, SNPPHR, NOAA20, NOAA20HR
+from utils.times import str_to_dt, dt_to_num
 from utils.general import json_join, sat2ml
 from utils.saveload import save
 from vis.sat_collection import SatCollection
 
-from multiprocessing import Process,Queue
+from multiprocessing import Process, Queue
 from subprocess import check_output
 import numpy as np
 import os.path as osp
-import sys,logging,traceback,json
+import sys, logging, traceback, json
 
 class DriverError(Exception):
     """
@@ -43,8 +39,12 @@ class Driver(object):
             sat_objs.append(Aqua(js))
         if 'SNPP' in sat_list:
             sat_objs.append(SNPP(js))
+        if 'SNPPHR' in sat_list:
+            sat_objs.append(SNPPHR(js))
         if 'NOAA20' in sat_list:
             sat_objs.append(NOAA20(js))
+        if 'NOAA20HR' in sat_list:
+            sat_objs.append(NOAA20HR(js))
         return sat_objs
 
     def retrieve_sat_data(self):
@@ -56,7 +56,9 @@ class Driver(object):
         sat_proc = {}
         # create process for each sat source
         for sat_source in self.sat_sources:
-            sat_proc[sat_source.id] = Process(target=retrieve_sat_source, args=(self.job, sat_source, proc_q))
+            sat_proc[sat_source.id] = Process(
+                target=retrieve_sat_source, args=(self.job, sat_source, proc_q)
+            )
         # start processes
         for sat_source in self.sat_sources:
             sat_proc[sat_source.id].start()
@@ -78,7 +80,7 @@ class Driver(object):
         data = SatCollection(self.job).process_data()
         if len(data):
             X,y,c = sat2ml(data, self.job.from_utc)
-            save((X,y,c,self.job.from_utc),osp.join(self.job.job_path,'ml_data'))
+            save((X, y, c, self.job.from_utc), osp.join(self.job.job_path, 'ml_data'))
             return X,y,c
         else:
             logging.warning('Driver.read_sat_data - any satellite data found')
@@ -89,24 +91,24 @@ class Driver(object):
         This function reads other external data sources.
         """
         js = self.job
-        self.igns = js.get('igns',None)
-        self.perim_path = js.get('perim_path',None)
-        X = np.empty((0,3))
-        y = np.empty((0,1))
-        c = np.empty((0,1))
-        if isinstance(self.igns,list) and len(js['igns']):
+        self.igns = js.get('igns', None)
+        self.perim_path = js.get('perim_path', None)
+        X = np.empty((0, 3))
+        y = np.empty((0))
+        c = np.empty((0))
+        if isinstance(self.igns, list) and len(js['igns']):
             xx = np.array([ign[0] for ign in js['igns']])
             yy = np.array([ign[1] for ign in js['igns']])
-            tscale = 24.*3600.
+            tscale = 24. * 3600.
             scale = js.from_utc.timestamp()
-            tt = np.array([(dt_to_num(str_to_dt(ign[2]))-scale)/tscale for ign in js['igns']])
-            Xi = np.c_[xx,yy,tt]
+            tt = np.array([(dt_to_num(str_to_dt(ign[2])) - scale) / tscale for ign in js['igns']])
+            Xi = np.c_[xx, yy, tt]
             yi = np.ones(len(Xi))
-            ci = np.ones(len(Xi))*100.
-            X = np.concatenate((X,Xi))
-            y = np.concatenate((y,yi))
-            c = np.concatenate((c,ci))
-        if isinstance(self.perim_path,str) and osp.exists(self.perim_path):
+            ci = np.ones(len(Xi)) * 100.
+            X = np.concatenate((X, Xi))
+            y = np.concatenate((y, yi))
+            c = np.concatenate((c, ci))
+        if isinstance(self.perim_path, str) and osp.exists(self.perim_path):
             try:
                 from perims import perimeters
                 sys.modules['perimeters'] = perimeters
@@ -115,19 +117,19 @@ class Driver(object):
             else:    
                 perims = perimeters.Perimeters(self.perim_path)
                 Xs,ys,cs = perims.to_ml(from_utc=js.from_utc, bounds=js.bounds)
-                X = np.concatenate((X,Xs))
-                y = np.concatenate((y,ys[:,np.newaxis]))
-                c = np.concatenate((c,cs[:,np.newaxis]))
+                X = np.concatenate((X, Xs))
+                y = np.concatenate((y, ys))
+                c = np.concatenate((c, cs))
         if len(X):
-            save((X,y,c,self.job.from_utc),osp.join(js.job_path,'other_data'))
-        return X,y,c
+            save((X, y, c, js.from_utc),osp.join(js.job_path, 'other_data'))
+        return X, y, c
 
     def run_svm(self):
         """
         This function runs SVM using cluster submission or frontend
         """
         qsub = self.job.get('qsubmit', 'sbatch')
-        log_path = osp.join(self.job.log_path,self.job.job_name)
+        log_path = osp.join(self.job.log_path, self.job.job_name)
         if osp.exists('etc/cluster.sub'):
             script_tmpl = open('etc/cluster.sub').read()
             script_path = osp.join(self.job.job_path, self.job.job_name + ".sub")
@@ -156,8 +158,8 @@ def retrieve_sat_source(js, sat_source, q):
         # retrieve satellite granules intersecting the last domain
         manifest = sat_source.retrieve_data()
         # write a json file with satellite information
-        sat_file = sat_source.id+'.json'
-        json.dump(manifest, open(osp.join(js.job_path,sat_file),'w'), indent=4, separators=(',', ': '))
+        sat_file = sat_source.id + '.json'
+        json.dump(manifest, open(osp.join(js.job_path, sat_file), 'w'), indent=4, separators=(',', ': '))
         logging.info('retrieve_sat_source - satellite retrieval complete for {}'.format(sat_source.id))
         q.put('SUCCESS')
     except Exception as e:

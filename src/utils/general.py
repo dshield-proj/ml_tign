@@ -1,12 +1,9 @@
-#
-# Angel Farguell, WIRC (SJSU)
-#
+from wrf.wrf_file import WRFFile
+from utils.times import dt_to_num
 
 import os, sys, logging, json, collections, shutil
 import os.path as osp
 import numpy as np
-from wrf.wrf_file import WRFFile
-from utils.times import dt_to_num
 
 class Dict(dict):
     """
@@ -65,7 +62,7 @@ def force_copy(src,tgt):
     remove target if exists and copy there, making directories as needed
     """
     remove(tgt)
-    shutil.copy(src,ensure_dir(tgt))
+    shutil.copy(src, ensure_dir(tgt))
 
 def load_json(json_path,critical=False):
     """
@@ -97,14 +94,15 @@ def load_sys_cfg():
     :return: system configuration in a dictionary
     """
     sys_cfg = load_json('etc/sys.json')
-    if not sys_cfg: logging.warning('load_sys_cfg - cannot find system configuration, creating default configuration...')
+    if not sys_cfg: 
+        logging.warning('load_sys_cfg - cannot find system configuration, creating default configuration...')
     
     # set defaults
-    sys_cfg.sys_install_path = sys_cfg.get('sys_install_path',os.getcwd())
+    sys_cfg.sys_install_path = sys_cfg.get('sys_install_path', os.getcwd())
     # configuration defaults + make directories if they do not exist
-    sys_cfg.workspace_path = make_dir(osp.abspath(sys_cfg.get('workspace_path','work')))
-    sys_cfg.ingest_path = make_dir(osp.abspath(sys_cfg.get('ingest_path','ingest')))
-    sys_cfg.log_path = make_dir(osp.abspath(sys_cfg.get('log_path','logs')))
+    sys_cfg.workspace_path = make_dir(osp.abspath(sys_cfg.get('workspace_path', 'work')))
+    sys_cfg.ingest_path = make_dir(osp.abspath(sys_cfg.get('ingest_path', 'ingest')))
+    sys_cfg.log_path = make_dir(osp.abspath(sys_cfg.get('log_path', 'logs')))
     return sys_cfg
 
 def available_locally(path, min_content_size=1):
@@ -136,8 +134,10 @@ def duplicates(replist):
 
 def process_arguments(sys_cfg,job_file):
     """
-    Convert arguments passed into program via the JSON configuration file and job json argument.
-    This is processed after the configuration is updated by the job json file.
+    Convert arguments passed into program via the JSON 
+    configuration file and job json argument.
+    This is processed after the configuration is updated 
+    by the job json file.
     """
     args = sys_cfg
     # load svm configuration if etc/svm.json exists
@@ -147,7 +147,7 @@ def process_arguments(sys_cfg,job_file):
     tokens = load_json('etc/tokens.json')
     args.update({'tokens': tokens})
     # load job JSON and merge job arguments into sys configuration options
-    job_args = load_json(job_file,critical=True)
+    job_args = load_json(job_file, critical=True)
     args.update(job_args)
     return args
 
@@ -160,7 +160,7 @@ def process_bounds(bbox):
     if isinstance(bbox,str):
         if osp.exists(bbox):    
             fxlon,fxlat = WRFFile(bbox).fire_grid()
-            return (fxlon.min(),fxlon.max(),fxlat.min(),fxlat.max())
+            return (fxlon.min(), fxlon.max(), fxlat.min(), fxlat.max())
         else:
             return None
     else:
@@ -175,16 +175,19 @@ def json_join(path,json_list):
     """
     manifest = Dict({})
     for jj in json_list:
-        json_path = osp.join(path,str(jj)+'.json')
+        json_path = osp.join(path, str(jj)+'.json')
         try:
             f = json.load(open(json_path))
             manifest.update({jj: f})
         except:
-            logging.warning('no satellite data for source %s in manifest json file %s' % (jj,json_path))
+            logging.warning('no satellite data for source %s in manifest json file %s' % (jj, json_path))
             manifest.update({jj: {}})
             pass
         remove(json_path)
-    json.dump(manifest, open(osp.join(path, 'granules.json'),'w'), indent=4, separators=(',', ': '))
+    json.dump(
+        manifest, open(osp.join(path, 'granules.json'), 'w'),
+        indent=4, separators=(',', ': ')
+    )
     return manifest
 
 def sat2ml(data, from_utc=None, cg=95.):
@@ -204,11 +207,11 @@ def sat2ml(data, from_utc=None, cg=95.):
     bprop = .3 # boundary extra proportion
     lon_locs = np.concatenate([d['lon_fire'][d['detect_mask']] for d in data.values()])
     lat_locs = np.concatenate([d['lat_fire'][d['detect_mask']] for d in data.values()])    
-    bb = (lon_locs.min(),lon_locs.max(),lat_locs.min(),lat_locs.max()) # bounds
+    bb = (lon_locs.min(), lon_locs.max(), lat_locs.min(), lat_locs.max()) # bounds
     buffer = (bprop*(bb[1]-bb[0]), bprop*(bb[3]-bb[2])) # buffer
     bf = (bb[0]-buffer[0], bb[1]+buffer[0], bb[2]-buffer[1], bb[3]+buffer[1]) # new bounds
     # for each granule
-    X = [[],[]]
+    X = [[], []]
     cf = []
     for gran in data.values():
         tt = (gran['time_num']-scale)/tscale
@@ -230,19 +233,19 @@ def sat2ml(data, from_utc=None, cg=95.):
         lon_fire = gran['lon_fire'][gran['detect_mask']]
         lat_fire = gran['lat_fire'][gran['detect_mask']]
         conf_fire = gran['conf_fire'][gran['detect_mask']]
-        xf = np.c_[(lon_fire, lat_fire, np.repeat(tt,len(lon_fire)))]
-        xg = np.c_[(lon_ground, lat_ground, np.repeat(tt,len(lon_ground)))]
+        xf = np.c_[(lon_fire, lat_fire, np.repeat(tt, len(lon_fire)))]
+        xg = np.c_[(lon_ground, lat_ground, np.repeat(tt, len(lon_ground)))]
         X[0].append(xf)
         X[1].append(xg)
         cf.append(conf_fire)
     Xf = np.concatenate(X[0])
     Xg = np.concatenate(X[1])
-    X = np.concatenate((Xg,Xf))
-    y = np.concatenate((np.zeros(len(Xg)),np.ones(len(Xf))))
-    c = np.concatenate((cg*np.ones(len(Xg)),np.concatenate(cf)))
+    X = np.concatenate((Xg, Xf))
+    y = np.concatenate((np.zeros(len(Xg)), np.ones(len(Xf))))
+    c = np.concatenate((cg*np.ones(len(Xg)), np.concatenate(cf)))
     logging.info('shape X: {}'.format(X.shape))
     logging.info('shape y: {}'.format(y.shape))
     logging.info('shape c: {}'.format(c.shape))
     logging.info('len fire: {}'.format(len(X[y==1])))
     logging.info('len ground: {}'.format(len(X[y==0])))
-    return X,y,c
+    return X, y, c

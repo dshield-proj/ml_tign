@@ -1,20 +1,25 @@
-#
-# Angel Farguell, WIRC (SJSU)
-#
+from ml.under_sampler import UnderSampler
 
 import imblearn
-from ml.under_sampler import UnderSampler
 import sklearn
 import numpy as np
-import logging
 import pickle
 import psutil
 from multiprocessing import Pool
 import os.path as osp
 from collections import Counter
 from scipy import interpolate
+import logging
 
-def make_meshgrid(n):
+def make_meshgrid(n: tuple) -> tuple:
+    """Create normalized grid between 0 and 1 given 3-dimensional tuple of dimension sizes
+
+    Args:
+        n (tuple): 3-dimensional tuple of dimension sizes
+
+    Returns:
+        tuple: normalized grid between 0 and 1
+    """    
     logging.info('making meshgrid with size={}'.format(n))
     nx, ny, nz = n
     gx, gy, gz = np.meshgrid(np.linspace(0., 1., ny),
@@ -22,14 +27,34 @@ def make_meshgrid(n):
                          np.linspace(0., 1., nz))
     return gx, gy, gz
 
-def find_roots(Fx,zr,Z):
+def find_roots(
+        Z: np.ndarray, zr: np.ndarray, precision: float = 1e-5
+    ) -> np.ndarray:
+    """Find roots of the decision function using cubic spline interpolation
+
+    Args:
+        Z (np.ndarray): evaluated decision function in the 3-dimensional space
+        zr (np.ndarray): vertical time profile
+        precision (float, optional): _description_. Defaults to 1e-5.
+
+    Returns:
+        np.ndarray: matrix of minimum root of the decision function (fire arrival time)
+    """    
     logging.info('finding roots of the decision function')
-    Fz = np.zeros(Fx.shape)
-    for k1 in range(Fx.shape[0]):
-        for k2 in range(Fx.shape[1]):
-            pz = interpolate.CubicSpline(zr, Z[k1,k2])
+    nx, ny, _ = Z.shape
+    Fz = np.zeros((nx, ny))
+    for k1 in range(nx):
+        for k2 in range(ny):
+            pz = interpolate.CubicSpline(zr, Z[k1, k2])
             rr = pz.roots()
-            realr = rr.real[np.logical_and(abs(rr.imag) < 1e-5, np.logical_and(rr.real > zr.min(), rr.real < zr.max()))]
+            realr = rr.real[
+                np.logical_and(
+                    abs(rr.imag) < precision, 
+                    np.logical_and(
+                        rr.real > zr.min(), rr.real < zr.max()
+                    )
+                )
+            ]
             if len(realr) > 0:
                 Fz[k1,k2] = realr.min()
             else:
@@ -37,16 +62,22 @@ def find_roots(Fx,zr,Z):
     return Fz
 
 class SVMError(object):
+    """Class to raise SVM errors
+    """    
     pass
 
 class SVM(object):
+    """Support Vector Machines (SVM) class
+    """    
     def __init__(self, param_grid = {}):
         C_grid = np.array([.1, 1., 10., 100., 1000.])
         g_grid = np.array([.5, 1., 2.])
         self.param_grid = param_grid if len(param_grid) else {'C': C_grid, 'gamma': g_grid} 
-        self.total_cache = int(psutil.virtual_memory().total)/float(1<<20) # in MB
+        self.total_cache = int(psutil.virtual_memory().total) / float(1<<20) # in MB
         self.nproc = psutil.cpu_count()
-        self.model = sklearn.svm.SVC(class_weight="balanced", cache_size=(self.total_cache//(2*self.nproc)))
+        self.model = sklearn.svm.SVC(
+            class_weight="balanced", cache_size=(self.total_cache//(2*self.nproc))
+        )
         logging.info('SVM - {}'.format(self.model))
 
     def preprocess(self, X, y):
@@ -59,11 +90,11 @@ class SVM(object):
             logging.warning('SVM.preprocess - selected without under-sampling the data')
         else:
             logging.info('SVM.preprocess - performing KNC under-sampling strategy')
-            us = UnderSampler(n_seeds_S=(y==1).sum(),n_jobs=-2)
+            us = UnderSampler(n_seeds_S=(y==1).sum(), n_jobs=-2)
             X_us, y_us = us.fit_resample(Xs, y)
             counter = Counter(y_us)
             logging.info('SVM.preprocess - {}'.format(counter))
-            prop = max(counter.values())/min(counter.values())
+            prop = max(counter.values()) / min(counter.values())
             if prop > 20:
                 logging.info('SVM.preprocess - performing extra RandomUnderSampler')
                 rus = imblearn.under_sampling.RandomUnderSampler(sampling_strategy=.4)
@@ -72,7 +103,7 @@ class SVM(object):
                 self.sample_indices = us.sample_indices_[rus.sample_indices_]
             else:
                 self.sample_indices = us.sample_indices_
-            X = X[self.sample_indices,:]
+            X = X[self.sample_indices, :]
             y = y[self.sample_indices]
         return self.scaler.transform(X),y
 
@@ -81,7 +112,7 @@ class SVM(object):
         influ_km = self.__dict__.get('influ_km', 2)
         logging.info('SVM.hyper_opt - influ_km={}'.format(influ_km))
         # domain size x in kilometers
-        self.domain_size = (X[:,0].max()-X[:,0].min())*111
+        self.domain_size = (X[:, 0].max()-X[:, 0].min())*111
         # sigma scaled to [0,1]
         sigma = influ_km/self.domain_size
         if 'gamma' not in self.__dict__:
@@ -89,14 +120,14 @@ class SVM(object):
             self.gamma = 1/(2*sigma**2)
         if 'C' not in self.__dict__:
             # C hyper-parameter approximation
-            self.C = max(100,min(1000, 1e8/len(X))) # 1M+=100, 100K-=1000 
+            self.C = max(100, min(1000, 1e8/len(X))) # 1M+=100, 100K-=1000 
         # scale parameter grid
         self.param_grid['C'] *= self.C
         # scale parameter grid
         self.param_grid['gamma'] *= self.gamma 
         # domain size y in kilometers
-        size_y = (X[:,1].max()-X[:,1].min())*111
-        if 'influ_days' in self.__dict__:
+        size_y = (X[:, 1].max()-X[:, 1].min())*111
+        if 'influ_days' in self.__dict__ and self.influ_days != None:
             # influence in days
             influ_days = self.influ_days
             logging.info('SVM.hyper_opt - influ_days={}'.format(influ_days))
@@ -105,7 +136,7 @@ class SVM(object):
             # influence in days
             influ_days = influ_km/freq_ros/24
         # total number of days
-        total_days = X[:,2].max()-X[:,2].min()
+        total_days = X[:, 2].max()-X[:, 2].min()
         self.scale_dims = np.array([
                 1., # no scale for x
                 size_y/self.domain_size, # scale kilometers
@@ -128,7 +159,7 @@ class SVM(object):
         # set sample weight
         if sample_weight is not None and 'sample_indices' in self.__dict__:
             sample_weight = sample_weight[self.sample_indices]
-        logging.info('SVM.fit - fitting the model with C={} and gamma={}'.format(self.model.C,self.model.gamma))
+        logging.info('SVM.fit - fitting the model with C={} and gamma={}'.format(self.model.C, self.model.gamma))
         # fit SVM model
         self.model.fit(X, y, sample_weight=sample_weight)
 
@@ -146,10 +177,12 @@ class SVM(object):
             sample_weight = sample_weight[self.sample_indices]
         logging.info('SVM.grid_cv - tunning hyperparameters')
         logging.info('SVM.grid_cv - parameter grid: {}'.format(self.param_grid))
-        scorer = sklearn.metrics.make_scorer(sklearn.metrics.f1_score,average='weighted')
+        scorer = sklearn.metrics.make_scorer(sklearn.metrics.f1_score, average='weighted')
         cv = sklearn.model_selection.ShuffleSplit(n_splits=3, train_size=0.8)
-        self.grid_cv = sklearn.model_selection.GridSearchCV(estimator=self.model, param_grid=self.param_grid, 
-							    scoring=scorer, cv=cv, verbose=4, n_jobs=-2)
+        self.grid_cv = sklearn.model_selection.GridSearchCV(
+            estimator=self.model, param_grid=self.param_grid, 
+			scoring=scorer, cv=cv, verbose=4, n_jobs=-2
+        )
         self.grid_cv.fit(X, y, sample_weight=sample_weight)
         logging.info('SVM.grid_cv - best parameters: {}'.format(self.grid_cv.best_params_))
         self.model = self.grid_cv.best_estimator_
@@ -157,10 +190,10 @@ class SVM(object):
     def decision_function(self, G, mthreads=True):
         logging.info('SVM.decision_function - evaluating the decision function for {} points'.format(len(G)))
         if mthreads:
-            self.nsplits = [c for c in range(1,self.nproc+1) if len(G) % c == 0][-1]
+            self.nsplits = [c for c in range(1, self.nproc+1) if len(G) % c == 0][-1]
             if len(G)/self.nsplits > 10.:
                 logging.info('SVM.decision_function - using parallel strategy with {} splits'.format(self.nsplits))
-                iterator = list(np.split(G,self.nsplits))
+                iterator = list(np.split(G, self.nsplits))
                 with Pool(self.nsplits) as pool:
                     Z = pool.map(self.model.decision_function, iterator)
                 Z = np.concatenate(tuple(Z))
@@ -172,32 +205,32 @@ class SVM(object):
             Z = self.model.decision_function(G)
         return Z
 
-    def estimate_tign_g(self, n=(400,400,100)):
+    def estimate_tign_g(self, n=(400, 400, 100)):
         logging.info('SVM.estimate_tign_g - estimating tign_g')
-        gx,gy,gz = make_meshgrid(n)
+        gx, gy, gz = make_meshgrid(n)
         G = np.c_[np.ravel(gx), np.ravel(gy), np.ravel(gz)]
         G *= self.scale_dims
         Z = self.decision_function(G)
-        Zg = np.reshape(Z,gx.shape)
-        Fx = G[:,0].reshape(n)[:,:,0]
-        Fy = G[:,1].reshape(n)[:,:,0]
-        zr = G[:,2].reshape(n)[0,0]
-        Fz = find_roots(Fx,zr,Zg)
-        Fz[np.isnan(Fz)] = max(np.nanmax(Fz),self.scale_dims[-1])
+        Zg = np.reshape(Z, gx.shape)
+        Fx = G[:, 0].reshape(n)[:, :, 0]
+        Fy = G[:, 1].reshape(n)[:, :, 0]
+        zr = G[:, 2].reshape(n)[0, 0]
+        Fz = find_roots(Zg, zr)
+        Fz[np.isnan(Fz)] = max(np.nanmax(Fz), self.scale_dims[-1])
         F = np.c_[np.ravel(Fx), np.ravel(Fy), np.ravel(Fz)]
         F /= self.scale_dims
         F = self.scaler.inverse_transform(F)
-        return np.reshape(F[:,0],Fx.shape), np.reshape(F[:,1],Fx.shape), np.reshape(F[:,2],Fx.shape)
+        return np.reshape(F[:,0], Fx.shape), np.reshape(F[:,1], Fx.shape), np.reshape(F[:,2], Fx.shape)
 
     def save_model(self, path):
         logging.info('SVM.save_model - saving the model into {}'.format(path))
-        with open(path,'wb') as f:
-            pickle.dump(self,f,protocol=3)
+        with open(path, 'wb') as f:
+            pickle.dump(self, f, protocol=3)
 
     @classmethod
     def load_model(cls, path):
         if osp.exists(path):
-            with open(path,'rb') as f:
+            with open(path, 'rb') as f:
                return pickle.load(f)
         else:
             return None

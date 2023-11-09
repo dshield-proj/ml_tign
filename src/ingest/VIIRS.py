@@ -1,8 +1,3 @@
-#
-# Angel Farguell, WIRC (SJSU)
-#
-
-from __future__ import absolute_import
 from ingest.sat_source import SatSource
 
 class VIIRS(SatSource):

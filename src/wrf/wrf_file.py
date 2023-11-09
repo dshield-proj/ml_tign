@@ -1,7 +1,3 @@
-#
-# Angel Farguell, WIRC (SJSU)
-#
-
 import netCDF4 as nc
 import numpy as np
 import os.path as osp
@@ -31,10 +27,10 @@ class WRFFile(object):
         """
         Calculate extra strip dimensions
         """
-        m,n = self.dataset.variables['XLONG'][0,:,:].shape
+        m,n = self.dataset.variables['XLONG'][0, :, :].shape
         self.m = m
         self.n = n
-        fm,fn = self.dataset.variables['FXLONG'][0,:,:].shape
+        fm,fn = self.dataset.variables['FXLONG'][0, :, :].shape
         self.fm = fm-fm//(m+1) # dimensions corrected for extra strip
         self.fn = fn-fn//(n+1)
 
@@ -42,17 +38,17 @@ class WRFFile(object):
         """
         Read grid from NetCDF4 file
         """
-        fxlon = np.array(self.dataset.variables['FXLONG'][0,:self.fm,:self.fn]) #  masking  extra strip
-        fxlat = np.array(self.dataset.variables['FXLAT'][0,:self.fm,:self.fn])
-        return fxlon,fxlat 
+        fxlon = np.array(self.dataset.variables['FXLONG'][0, :self.fm, :self.fn]) #  masking  extra strip
+        fxlat = np.array(self.dataset.variables['FXLAT'][0, :self.fm, :self.fn])
+        return fxlon, fxlat 
 
     def atmph_grid(self):
         """
         Read grid from NetCDF4 file
         """
-        xlon = np.array(self.dataset.variables['XLONG'][0,:,:])
-        xlat = np.array(self.dataset.variables['XLAT'][0,:,:])
-        return xlon,xlat 
+        xlon = np.array(self.dataset.variables['XLONG'][0, :, :])
+        xlat = np.array(self.dataset.variables['XLAT'][0, :, :])
+        return xlon, xlat 
 
     def read_var(self, var, ts=None):
         """
@@ -66,14 +62,14 @@ class WRFFile(object):
         nsub = len([dim for dim in self.dataset.variables[var].dimensions if 'subgrid' in dim])        
         if nsub == 2:
             if ts is None:
-                return np.array(self.dataset.variables[var][:,:self.fm,:self.fn])
+                return np.array(self.dataset.variables[var][:, :self.fm, :self.fn])
             else:
-                return np.array(self.dataset.variables[var][ts,:self.fm,:self.fn])
+                return np.array(self.dataset.variables[var][ts, :self.fm, :self.fn])
         else:
             if ts is None:
-                return np.array(self.dataset.variables[var][:,:,:])
+                return np.array(self.dataset.variables[var][:, :, :])
             else:
-                return np.array(self.dataset.variables[var][ts,:,:])
+                return np.array(self.dataset.variables[var][ts, :, :])
 
     def __exit__(self):
         self.dataset.close()
