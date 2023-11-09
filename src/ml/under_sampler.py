@@ -17,7 +17,7 @@ class UnderSampler(object):
         target_class = 0
         idx_maj = np.flatnonzero(y == target_class)
         sel_idx_maj = np.random.randint(
-            low=0, high=target_stats[target_class], size=self.n_seeds_
+            low=0, high=target_stats[target_class], size=self.n_seeds_S
         )
         idx_maj_sample = idx_maj[sel_idx_maj]
         minority_class_indices = np.flatnonzero(y == class_minority)
