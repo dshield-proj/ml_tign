@@ -80,8 +80,26 @@ The available SVM options are:
 
 ## Usage
 The user functionalities are bash script routines in the main directory. The currently supported functionalities are:
-* aaa
-* 
+
+| Functionality | Script | Description | Inputs |
+| -------- | ------- | ------- | ------- |
+| Driver | driver.sh | The main script running the workflow, including acquisition, pre-processing, training, prediction, and integration | Path to job JSON file |
+| Retrieve Satellite | retrieve_sat.sh | Acquisition and processing of remote sensing data | Path to job JSON file |
+| Run SVM | run_svm.sh | Train and predict fire arrival time from existing retrieved data | Job ID |
+| Plot SVM | plot_svm.sh | Plot fire arrival time from existing SVM results | Job ID |
+| Integrate SVM | integrate_svm.sh | Integrate fire arrival time into WRF-SFIRE wrfinput file | Job ID, path to wrfinput file, and optional path to wrfout file |
+
+To use the functionalities, the main part is to create a job JSON file containing the following information:
+* **case_name:** Name of the SVM run
+* **bbox:** Coordinate bounding box in WGS84 as [min_lon, max_lon, min_lat, max_lat]
+* **start_utc:** Start time in UTC and string format YYYY-mm-dd_HH:MM:SS
+* **end_utc:** End time in UTC and string format YYYY-mm-dd_HH:MM:SS
+* **sat_sources:** List of satellite sources. The current supported sources are Terra, Aqua, SNPP, and NOAA20
+* **igns:** Ignition points defined as a list of lists of length 3 defining longitude, latitude, and time in UTC and string format YYYY-mm-dd_HH:MM:SS (for example, 
+[[-121.777,37.882,"2020-08-16_11:00:00"]])
+* **perim_path:** Path to perimeters file that can be parsed using Perimeters object from [fire_init](https://github.com/wirc-sjsu/fire_init) repository
+
+The repository contains an example in jobs/example.json, providing a template for creating new job JSON files.
 
 ## References
 
