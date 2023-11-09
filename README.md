@@ -101,6 +101,13 @@ To use the functionalities, the main part is to create a job JSON file containin
 
 The repository contains an example in jobs/example.json, providing a template for creating new job JSON files.
 
+## Fire perimeter integration
+For fire perimeter integration, one must clone the [fire_init](https://github.com/wirc-sjsu/fire_init) repository inside the *src* folder with the name *perims*. To do so, you can run:
+```
+cd src
+git clone https://github.com/wirc-sjsu/fire_init perims
+```
+
 ## References
 
 Farguell A, Mandel J, Haley J, Mallia DV, Kochanski A, Hilburn K. Machine Learning Estimation of Fire Arrival Time from Level-2 Active Fires Satellite Data. Remote Sensing. 2021; 13(11):2203. https://doi.org/10.3390/rs13112203
