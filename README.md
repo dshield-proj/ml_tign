@@ -32,6 +32,11 @@ conda install -c conda-forge lxml simplekml requests psutil
 pip install python-cmr shapely
 ```
 
+You can also install a conda environment by doing the following:
+```
+conda env create --name ml_tign --file requirements.yml
+```
+
 ## Setting up the repository
 The user needs to set up the repository by doing the following in *etc* folder:
 1. Copy the system initial file into your new system file:
