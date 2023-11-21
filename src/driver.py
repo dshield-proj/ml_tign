@@ -142,6 +142,14 @@ class Driver(object):
         else:
             logging.info('run_svm - running SVM on frontend')
             check_output(['./run_svm.sh', self.job.job_name, '>&', '{}.log'.format(log_path)])
+    
+    def plot_svm(self):
+        """
+        This function plots SVM using PNG and KML files
+        """
+        logging.info('plot_svm - plotting SVM results')
+        log_path = osp.join(self.job.log_path, self.job.job_name+'_plot')
+        check_output(['./plot_svm.sh', self.job.job_name, 'False', '>&', '{}.log'.format(log_path)])
 
 def retrieve_sat_source(js, sat_source, q):
     """
@@ -179,3 +187,5 @@ if __name__=='__main__':
     dv.read_external_data()
     # run ML estimation
     dv.run_svm()
+    # plot ML results
+    dv.plot_svm()
