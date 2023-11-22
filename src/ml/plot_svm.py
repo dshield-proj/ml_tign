@@ -1,5 +1,5 @@
 from utils.saveload import load
-from utils.times import str_to_dt
+from utils.times import str_to_dt, dt_to_num
 from utils.general import load_sys_cfg
 from ml.svm import SVM
 
@@ -50,6 +50,10 @@ js = json.load(open(job_path))
 bbox = js['bbox']
 from_utc = str_to_dt(js['start_utc'])
 to_utc = str_to_dt(js['end_utc'])
+scale = from_utc.timestamp()
+scale_time = 3600.*24. # days to seconds 
+to_num = (dt_to_num(to_utc) - scale) / scale_time
+dt = js['dt_minutes'] * 60.
 
 # Read ML data
 if osp.exists(data_path):
@@ -80,6 +84,49 @@ Fx, Fy, Fz = np.array(F[0]), np.array(F[1]), np.array(F[2])
 # Colorbar for active fires detections
 col = [(0, .5, 0), (.5, 0, 0)]
 cm_GR = colors.LinearSegmentedColormap.from_list('GrRd', col, N=2)
+
+if kml_package:
+    logging.info('plot_svm - transforming fire hotspots into KML...')
+    color = simplekml.Color.red
+    fire_data = X[y == 1]
+    fire_conf = c[y == 1]
+    kml = simplekml.Kml()
+    style = simplekml.Style()
+    style.iconstyle.icon.href = 'https://home.chpc.utah.edu/~u6015636/other/fire.png'
+    kml.document.name = "Fire Hotspots"
+    for n in range(len(fire_data)):
+        lon,lat,time = fire_data[n]
+        date_time = from_utc + timedelta(seconds = time*scale_time)
+        if date_time <= to_utc:
+            point = kml.newpoint(
+                name = "", 
+                description = "Fire data point:\nLongitude={}\nLatitude={}\nDateTime={}\nConfidence={}\n".format(
+                    lon, lat, date_time, fire_conf[n]
+                ),
+                coords = [(lon, lat)]
+            )
+            point.timestamp.when = date_time.strftime('%Y-%m-%dT%H:%M:%SZ')
+            point.style = style
+    kml.save(osp.join(sim_path, 'fire_data.kml'))
+
+    logging.info('plot_svm - transforming SVM data into KML...')
+    Fz *= scale_time
+    start_time = np.nanmin(Fz)
+    end_time = np.nanmax(Fz[Fz != Fz.max()])
+    time_range = np.arange(start_time, end_time, dt)
+    times = []
+    levels = []
+    for t in time_range:
+        time = from_utc + timedelta(seconds=t)
+        if time <= to_utc:
+            times.append(time)
+            levels.append(t)
+    contours = array_to_contours((Fx,Fy,Fz), levels)
+    data = []
+    for i in range(len(contours)):
+        data.append({'time': times[i], 'poly': contours[i]})
+    perims = Perimeters(data)
+    perims.to_kml(osp.join(sim_path, 'perims_svm.kml'))
 
 logging.info('plot_svm - plotting SVM data...')
 if not interactive:
@@ -141,50 +188,3 @@ if interactive:
 else:
     plt.savefig(osp.join(sim_path, 'svm_tign_raster.png'))
     plt.close()
-
-if kml_package:
-    logging.info('plot_svm - transforming fire hotspots into KML...')
-    color = simplekml.Color.red
-    scale_time = 3600.*24. # days to seconds 
-    fire_data = X[y == 1]
-    fire_conf = c[y == 1]
-    kml = simplekml.Kml()
-    style = simplekml.Style()
-    style.iconstyle.icon.href = 'https://home.chpc.utah.edu/~u6015636/other/fire.png'
-    kml.document.name = "Fire Hotspots"
-    for n in range(len(fire_data)):
-        lon,lat,time = fire_data[n]
-        date_time = from_utc + timedelta(seconds = time*scale_time)
-        if date_time <= to_utc:
-            point = kml.newpoint(
-                name = "", 
-                description = "Fire data point:\nLongitude={}\nLatitude={}\nDateTime={}\nConfidence={}\n".format(
-                    lon, lat, date_time, fire_conf[n]
-                ),
-                coords = [(lon, lat)]
-            )
-            point.timestamp.when = date_time.strftime('%Y-%m-%dT%H:%M:%SZ')
-            point.style = style
-    kml.save(osp.join(sim_path, 'fire_data.kml'))
-
-    logging.info('plot_svm - transforming SVM data into KML...')
-    dt = 3600. # resolution in seconds
-    outside_time = 100.*3600.*24.
-    Fz[Fz == Fz.max()] = np.nan
-    Fz *= scale_time
-    start_time = np.nanmin(Fz)
-    end_time = np.nanmax(Fz)
-    time_range = np.arange(start_time, end_time, dt)
-    times = []
-    levels = []
-    for t in time_range:
-        time = from_utc + timedelta(seconds=t)
-        if time <= to_utc:
-            times.append(time)
-            levels.append(t)
-    contours = array_to_contours((Fx,Fy,Fz), levels)
-    data = []
-    for i in range(len(contours)):
-        data.append({'time': times[i], 'poly': contours[i]})
-    perims = Perimeters(data)
-    perims.to_kml(osp.join(sim_path, 'perims_svm.kml'))

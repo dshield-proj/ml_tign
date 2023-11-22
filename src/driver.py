@@ -93,21 +93,38 @@ class Driver(object):
         js = self.job
         self.igns = js.get('igns', None)
         self.perim_path = js.get('perim_path', None)
+        tscale = 24. * 3600.
         X = np.empty((0, 3))
         y = np.empty((0))
         c = np.empty((0))
         if isinstance(self.igns, list) and len(js['igns']):
+            mask_time = np.array([
+                str_to_dt(ign[2]) > js.from_utc and
+                str_to_dt(ign[2]) < js.to_utc
+                for ign in js['igns']]) 
             xx = np.array([ign[0] for ign in js['igns']])
             yy = np.array([ign[1] for ign in js['igns']])
-            tscale = 24. * 3600.
+            xmin, xmax, ymin, ymax = js.bounds 
+            mask_space = np.logical_and(
+                xx > xmin, np.logical_and(
+                    xx < xmax, np.logical_and(
+                        yy > ymin, yy < ymax
+                    )
+                )
+            )
+            mask = np.logical_and(mask_time, mask_space)
             scale = js.from_utc.timestamp()
-            tt = np.array([(dt_to_num(str_to_dt(ign[2])) - scale) / tscale for ign in js['igns']])
-            Xi = np.c_[xx, yy, tt]
-            yi = np.ones(len(Xi))
-            ci = np.ones(len(Xi)) * 100.
-            X = np.concatenate((X, Xi))
-            y = np.concatenate((y, yi))
-            c = np.concatenate((c, ci))
+            xx = xx[mask]
+            yy = yy[mask]
+            tt = np.array([(dt_to_num(str_to_dt(ign[2])) - scale) / tscale for ign in js['igns']])[mask]
+            if len(tt):
+                logging.info('read_external_data - found {} valid ignitions'.format(len(tt)))
+                Xi = np.c_[xx, yy, tt]
+                yi = np.ones(len(Xi))
+                ci = np.ones(len(Xi)) * 100.
+                X = np.concatenate((X, Xi))
+                y = np.concatenate((y, yi))
+                c = np.concatenate((c, ci))
         if isinstance(self.perim_path, str) and osp.exists(self.perim_path):
             try:
                 from perims import perimeters
@@ -117,10 +134,17 @@ class Driver(object):
             else:    
                 perims = perimeters.Perimeters(self.perim_path)
                 Xs,ys,cs = perims.to_ml(from_utc=js.from_utc, bounds=js.bounds)
-                X = np.concatenate((X, Xs))
-                y = np.concatenate((y, ys))
-                c = np.concatenate((c, cs))
+                mask = np.logical_and(
+                    Xs[:, 2] > (js.to_utc - js.from_utc).total_seconds() / tscale,
+                    Xs[:, 2] < 0
+                )
+                if mask.sum():
+                    X = np.concatenate((X, Xs[mask]))
+                    y = np.concatenate((y, ys[mask]))
+                    c = np.concatenate((c, cs[mask]))
+                    logging.info('read_external_data - found {} valid information from perimeters'.format(mask.sum()))
         if len(X):
+            logging.info('read_external_data - found {} valid external fire information'.format(mask.sum()))
             save((X, y, c, js.from_utc),osp.join(js.job_path, 'other_data'))
         return X, y, c
 
@@ -143,13 +167,13 @@ class Driver(object):
             logging.info('run_svm - running SVM on frontend')
             check_output(['./run_svm.sh', self.job.job_name, '>&', '{}.log'.format(log_path)])
     
-    def plot_svm(self):
+    def plot_svm(self, interactive=False):
         """
         This function plots SVM using PNG and KML files
         """
-        logging.info('plot_svm - plotting SVM results')
+        logging.info('plot_svm - plotting SVM results with interactive={}'.format(interactive))
         log_path = osp.join(self.job.log_path, self.job.job_name+'_plot')
-        check_output(['./plot_svm.sh', self.job.job_name, 'False', '>&', '{}.log'.format(log_path)])
+        check_output(['./plot_svm.sh', self.job.job_name, str(interactive), '>&', '{}.log'.format(log_path)])
 
 def retrieve_sat_source(js, sat_source, q):
     """
@@ -187,5 +211,6 @@ if __name__=='__main__':
     dv.read_external_data()
     # run ML estimation
     dv.run_svm()
+    # need to wait for SVM to finish
     # plot ML results
-    dv.plot_svm()
+    #dv.plot_svm()
