@@ -26,7 +26,7 @@ The method was originally designed to use L2 Active Fires MODIS and VIIRS satell
 The repository dependencies can be installed easily using the [Anaconda](https://docs.anaconda.com/free/anaconda/install/index.html) package distribution as follows:
 ```python
 conda create -n ml_tign_ -c conda-forge python=3.11 pandas matplotlib
-conda install -c conda-forge netcdf4 pyhdf h5py
+conda install -c conda-forge netcdf4 pyhdf h5py pyproj
 conda install -c conda-forge scikit-learn imbalanced-learn
 conda install -c conda-forge lxml simplekml requests psutil
 pip install python-cmr shapely
