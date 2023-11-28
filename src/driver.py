@@ -135,16 +135,19 @@ class Driver(object):
                 perims = perimeters.Perimeters(self.perim_path)
                 Xs,ys,cs = perims.to_ml(from_utc=js.from_utc, bounds=js.bounds)
                 mask = np.logical_and(
-                    Xs[:, 2] > (js.to_utc - js.from_utc).total_seconds() / tscale,
-                    Xs[:, 2] < 0
+                    Xs[:, 2] < (js.to_utc - js.from_utc).total_seconds() / tscale,
+                    Xs[:, 2] > 0
                 )
-                if not mask.sum():
-                    X = np.concatenate((X, Xs[mask]))
-                    y = np.concatenate((y, ys[mask]))
-                    c = np.concatenate((c, cs[mask]))
-                    logging.info('read_external_data - found {} valid information from perimeters'.format(mask.sum()))
+                Xs = Xs[mask]
+                ys = ys[mask]
+                cs = cs[mask] 
+                if len(Xs):
+                    logging.info('read_external_data - found {} valid information from perimeters'.format(len(Xs)))
+                    X = np.concatenate((X, Xs))
+                    y = np.concatenate((y, ys))
+                    c = np.concatenate((c, cs))
         if len(X):
-            logging.info('read_external_data - found {} valid external fire information'.format(mask.sum()))
+            logging.info('read_external_data - found {} valid external fire information'.format(len(X)))
             save((X, y, c, js.from_utc),osp.join(js.job_path, 'other_data'))
         return X, y, c
 
