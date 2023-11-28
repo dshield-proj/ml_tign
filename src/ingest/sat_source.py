@@ -51,7 +51,7 @@ class SatSource(object):
 
         :return metas: a dictionary with all the metadata for the API search
         """
-        logging.info('search_api - CMR API search for {0} collection {1}'.format(sname, collection))
+        logging.info('search_api - CMR API search for {} collection {}'.format(sname, collection))
         maxg=1000
         time_esmf=(dt_to_esmf(time[0]), dt_to_esmf(time[1]))
         api = GranuleQuery()
@@ -63,7 +63,7 @@ class SatSource(object):
         )
         sh=search.hits()
         if sh>maxg:
-            logging.warning('search_api - the number of hits {0} is larger than the limit {1}'.format(sh, maxg))
+            logging.warning('search_api - the number of hits {} is larger than the limit {}'.format(sh, maxg))
             logging.warning('search_api - any satellite data with prefix {} used'.format(sname))
             logging.warning('search_api - use a reduced bounding box or a reduced time interval')
             metas = []
@@ -71,7 +71,7 @@ class SatSource(object):
             metas = api.get(sh)
         if collection:
             metas = [m for m in metas if m['collection_concept_id'] == collection]
-        logging.info('search_api - {} hits in this range'.format(len(metas)))
+        logging.info('search_api - {} - {} hits in this range'.format(sname, len(metas)))
         return metas
 
     def archive_url(self, meta, path_col, nrt=False):

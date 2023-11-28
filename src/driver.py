@@ -138,7 +138,7 @@ class Driver(object):
                     Xs[:, 2] > (js.to_utc - js.from_utc).total_seconds() / tscale,
                     Xs[:, 2] < 0
                 )
-                if mask.sum():
+                if not mask.sum():
                     X = np.concatenate((X, Xs[mask]))
                     y = np.concatenate((y, ys[mask]))
                     c = np.concatenate((c, cs[mask]))
