@@ -1,15 +1,14 @@
 from job import Job
 from ingest.MODIS import Terra, Aqua
 from ingest.VIIRS import SNPP, SNPPHR, NOAA20, NOAA20HR
-from utils.times import str_to_dt, dt_to_num
-from utils.general import json_join, sat2ml
+from utils.general import json_join, sat2ml, igns2ml, extra2ml
 from utils.saveload import save
 from vis.sat_collection import SatCollection
 
 from multiprocessing import Process, Queue
 from subprocess import check_output
-import numpy as np
 import os.path as osp
+import numpy as np
 import sys, logging, traceback, json
 
 class DriverError(Exception):
@@ -93,35 +92,15 @@ class Driver(object):
         js = self.job
         self.igns = js.get('igns', None)
         self.perim_path = js.get('perim_path', None)
+        self.extra_path = js.get('extra_path', None)
         tscale = 24. * 3600.
         X = np.empty((0, 3))
         y = np.empty((0))
         c = np.empty((0))
         if isinstance(self.igns, list) and len(js['igns']):
-            mask_time = np.array([
-                str_to_dt(ign[2]) > js.from_utc and
-                str_to_dt(ign[2]) < js.to_utc
-                for ign in js['igns']]) 
-            xx = np.array([ign[0] for ign in js['igns']])
-            yy = np.array([ign[1] for ign in js['igns']])
-            xmin, xmax, ymin, ymax = js.bounds 
-            mask_space = np.logical_and(
-                xx > xmin, np.logical_and(
-                    xx < xmax, np.logical_and(
-                        yy > ymin, yy < ymax
-                    )
-                )
-            )
-            mask = np.logical_and(mask_time, mask_space)
-            scale = js.from_utc.timestamp()
-            xx = xx[mask]
-            yy = yy[mask]
-            tt = np.array([(dt_to_num(str_to_dt(ign[2])) - scale) / tscale for ign in js['igns']])[mask]
-            if len(tt):
-                logging.info('read_external_data - found {} valid ignitions'.format(len(tt)))
-                Xi = np.c_[xx, yy, tt]
-                yi = np.ones(len(Xi))
-                ci = np.ones(len(Xi)) * 100.
+            Xi,yi,ci = igns2ml(js['igns'], from_utc=js.from_utc, to_utc=js.to_utc, bounds=js.bounds)
+            if len(Xi):
+                logging.info('read_external_data - found {} valid information from ignitions'.format(len(Xi)))
                 X = np.concatenate((X, Xi))
                 y = np.concatenate((y, yi))
                 c = np.concatenate((c, ci))
@@ -130,13 +109,15 @@ class Driver(object):
                 from perims import perimeters
                 sys.modules['perimeters'] = perimeters
             except:
-                logging.warning('perims package not found, skipping perimeters processing')
+                logging.warning('read_external_data - perims package not found, skipping perimeters processing')
             else:    
                 perims = perimeters.Perimeters(self.perim_path)
-                Xs,ys,cs = perims.to_ml(from_utc=js.from_utc, bounds=js.bounds)
+                Xs,ys,cs = perims.to_ml(
+                    from_utc=js.from_utc, bounds=js.bounds, ngrid=200
+                )
                 mask = np.logical_and(
-                    Xs[:, 2] < (js.to_utc - js.from_utc).total_seconds() / tscale,
-                    Xs[:, 2] > 0
+                    Xs[:, 2] <= (js.to_utc - js.from_utc).total_seconds() / tscale,
+                    Xs[:, 2] >= 0
                 )
                 Xs = Xs[mask]
                 ys = ys[mask]
@@ -146,6 +127,17 @@ class Driver(object):
                     X = np.concatenate((X, Xs))
                     y = np.concatenate((y, ys))
                     c = np.concatenate((c, cs))
+        if isinstance(self.extra_path, str) and osp.exists(self.extra_path):
+            logging.info('read_external_data - found extra information {}'.format(self.extra_path))
+            Xe, ye, ce = extra2ml(
+                self.extra_path, from_utc=js.from_utc, 
+                to_utc=js.to_utc, bounds=js.bounds
+            )
+            if len(Xe):
+                logging.info('read_external_data - found {} valid information from extra path'.format(len(Xe)))
+                X = np.concatenate((X, Xe))
+                y = np.concatenate((y, ye))
+                c = np.concatenate((c, ce))
         if len(X):
             logging.info('read_external_data - found {} valid external fire information'.format(len(X)))
             save((X, y, c, js.from_utc),osp.join(js.job_path, 'other_data'))

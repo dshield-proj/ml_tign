@@ -6,5 +6,6 @@
     "sat_sources": ["Aqua", "Terra", "SNPP", "NOAA20"],
     "igns": null,
     "perim_path": null,
+    "extra_path": null,
     "integrate_path": null
 }

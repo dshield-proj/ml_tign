@@ -128,7 +128,9 @@ if kml_package:
     perims = Perimeters(data)
     perims.to_kml(osp.join(sim_path, 'perims_svm.kml'))
 
+# Plotting fire arrival time
 logging.info('plot_svm - plotting SVM data...')
+Fz /= scale_time
 if not interactive:
     plt.switch_backend('agg')
 fig = plt.figure()
@@ -146,7 +148,6 @@ else:
         X[:,0], X[:,1], X[:,2], c=y, cmap=cm_GR, s=1., 
         alpha=.5, vmin=y.min(), vmax=y.max()
     )
-# Plotting fire arrival time
 #ax.plot_wireframe(Fx, Fy, Fz, color='orange', alpha=.5)
 ax.plot_surface(Fx, Fy, Fz, color='orange', alpha=.5)
 ax.set_xlabel("Longitude")

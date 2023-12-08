@@ -1,8 +1,10 @@
 from wrf.wrf_file import WRFFile
-from utils.times import dt_to_num
+from utils.times import str_to_dt, dt_to_num
 
 import os, sys, logging, json, collections, shutil
+from datetime import datetime
 import os.path as osp
+import pandas as pd
 import numpy as np
 
 class Dict(dict):
@@ -196,6 +198,7 @@ def sat2ml(data, from_utc=None, cg=95.):
 
     :param data: dictionary created using SatelliteCollection
     :param from_utc: utc time to compute all times from
+    :param cg: confidence of ground points
     """
     tscale = 24.*3600. # scale from seconds to days
     # compute scale of starting time
@@ -249,3 +252,128 @@ def sat2ml(data, from_utc=None, cg=95.):
     logging.info('len fire: {}'.format(len(X[y==1])))
     logging.info('len ground: {}'.format(len(X[y==0])))
     return X, y, c
+
+def igns2ml(igns, from_utc=None, to_utc=None, bounds=None, proc_ground=True, cf=100., cg=95., ngrid=None):
+    """
+    Transform ignition information to ML data
+
+    :param igns: list of ignitions (each ignition is [lon, lat, time])
+    :param from_utc: start utc time to compute all times from and filter data
+    :param to_utc: end utc time to filter data
+    :param bounds: coordinate bounds (min_lon, max_lon, min_lat, max_lat)
+    :param proc_ground: add artificial ground points
+    :param cf: confidence of ignition fire point
+    :param cg: confidence of artificial ground points
+    :param ngrid: specify number of grid points per dimension
+    """ 
+    # defining temporal scales
+    tscale = 24. * 3600.
+    if from_utc is None:
+        scale = 0.
+    else:
+        scale = datetime.timestamp(from_utc)
+    # igniton location coordinates
+    xx = np.array([ign[0] for ign in igns])
+    yy = np.array([ign[1] for ign in igns])    
+    # create spatio-temporal mask of ignitions
+    mask = np.ones(len(igns)).astype(bool)
+    if not (from_utc is None or to_utc is None):
+        mask_time = np.array([
+            str_to_dt(ign[2]) >= from_utc and
+            str_to_dt(ign[2]) <= to_utc for ign in igns
+        ])
+        mask = np.logical_and(mask, mask_time) 
+    if bounds != None:
+        xmin, xmax, ymin, ymax = bounds 
+        mask_space = np.logical_and(
+            xx >= xmin, np.logical_and(
+                xx <= xmax, np.logical_and(
+                    yy >= ymin, yy <= ymax
+                )
+            )
+        )
+        mask = np.logical_and(mask, mask_space)
+    # mask ignitions
+    xx = xx[mask]
+    yy = yy[mask]
+    tt = np.array([(dt_to_num(str_to_dt(ign[2])) - scale) / tscale for ign in igns])[mask]
+    # create ML data from masked ignitions
+    if len(tt):
+        logging.info('igns2ml - found {} valid ignitions'.format(len(tt)))
+        Xi = np.c_[xx, yy, tt]
+        yi = np.ones(len(Xi))
+        ci = np.ones(len(Xi)) * cf
+        # process artificial ground data
+        if bounds != None and proc_ground:
+            dist = 1e-4
+            if ngrid is None:
+                x_ngrid = 100
+                y_ngrid = 100
+            else:
+                x_ngrid = ngrid
+                y_ngrid = ngrid
+            x, y = np.meshgrid(
+                np.linspace(bounds[0], bounds[1], x_ngrid),
+                np.linspace(bounds[2], bounds[3], y_ngrid)
+            )
+            # first ignition
+            fi = np.argmin(tt)
+            #for fi in range(len(tt)):
+            neig = (x-xx[fi])**2 + (y-yy[fi])**2 < dist
+            xg = x[~neig]
+            yg = y[~neig]
+            tg = np.ones(len(xg)) * tt[fi]
+            Xg = np.c_[xg, yg, tg]
+            yg = np.zeros(len(Xg))
+            cg = np.ones(len(Xg)) * cg
+            Xi = np.concatenate((Xi, Xg))
+            yi = np.concatenate((yi, yg))
+            ci = np.concatenate((ci, cg))
+    return Xi, yi, ci
+
+def extra2ml(path, from_utc=None, to_utc=None, bounds=None):
+    """
+    Transform extra information to ML data.
+
+    :param path: path to CSV file with the right columns (lon, lat, time, conf, fire)
+    :param from_utc: start utc time to compute all times from and filter data
+    :param to_utc: end utc time to filter data
+    :param bounds: coordinate bounds (min_lon, max_lon, min_lat, max_lat)
+    """ 
+    # read extra file
+    df = pd.read_csv(path)
+    # defining temporal scales
+    tscale = 24. * 3600.
+    if from_utc is None:
+        scale = 0.
+    else:
+        scale = datetime.timestamp(from_utc)
+    # igniton location coordinates
+    xx = df.lon
+    yy = df.lat
+    time = np.array(list(map(str_to_dt, df.time)))
+    # create spatio-temporal mask of ignitions
+    mask = np.ones(len(df)).astype(bool)
+    if not (from_utc is None or to_utc is None):
+        mask_time = np.logical_and(time >= from_utc, time <= to_utc)
+        mask = np.logical_and(mask, mask_time) 
+    if bounds != None:
+        xmin, xmax, ymin, ymax = bounds 
+        mask_space = np.logical_and(
+            xx >= xmin, np.logical_and(
+                xx <= xmax, np.logical_and(
+                    yy >= ymin, yy <= ymax
+                )
+            )
+        )
+        mask = np.logical_and(mask, mask_space)
+    # mask ignitions
+    xx = xx[mask]
+    yy = yy[mask]
+    tt = np.array([(dt_to_num(t) - scale) / tscale for t in time])[mask]
+    # create ML data from masked ignitions
+    if len(tt):
+        Xe = np.c_[xx, yy, tt]
+        ye = df.fire[mask]
+        ce = df.conf[mask]
+    return Xe, ye, ce
