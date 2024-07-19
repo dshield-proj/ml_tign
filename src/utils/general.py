@@ -192,7 +192,7 @@ def json_join(path,json_list):
     )
     return manifest
 
-def sat2ml(data, from_utc=None, cg=95.):
+def sat2ml(data, from_utc=None, cg=95., bounds=None):
     """
     Transform satellite data to ML data
 
@@ -200,6 +200,7 @@ def sat2ml(data, from_utc=None, cg=95.):
     :param from_utc: utc time to compute all times from
     :param cg: confidence of ground points
     """
+    apply_buffer = False
     tscale = 24.*3600. # scale from seconds to days
     # compute scale of starting time
     if from_utc is None:
@@ -207,12 +208,15 @@ def sat2ml(data, from_utc=None, cg=95.):
     else:
         scale = dt_to_num(from_utc)
     # compute limits in domain depending on fire detections
-    bprop = .3 # boundary extra proportion
-    lon_locs = np.concatenate([d['lon_fire'][d['detect_mask']] for d in data.values()])
-    lat_locs = np.concatenate([d['lat_fire'][d['detect_mask']] for d in data.values()])    
-    bb = (lon_locs.min(), lon_locs.max(), lat_locs.min(), lat_locs.max()) # bounds
-    buffer = (bprop*(bb[1]-bb[0]), bprop*(bb[3]-bb[2])) # buffer
-    bf = (bb[0]-buffer[0], bb[1]+buffer[0], bb[2]-buffer[1], bb[3]+buffer[1]) # new bounds
+    if apply_buffer or bounds is None:
+        bprop = .3 # boundary extra proportion
+        lon_locs = np.concatenate([d['lon_fire'][d['detect_mask']] for d in data.values()])
+        lat_locs = np.concatenate([d['lat_fire'][d['detect_mask']] for d in data.values()])    
+        bb = (lon_locs.min(), lon_locs.max(), lat_locs.min(), lat_locs.max()) # bounds
+        buffer = (bprop*(bb[1]-bb[0]), bprop*(bb[3]-bb[2])) # buffer
+        bf = (bb[0]-buffer[0], bb[1]+buffer[0], bb[2]-buffer[1], bb[3]+buffer[1]) # new bounds
+    else:
+        bf = bounds
     # for each granule
     X = [[], []]
     cf = []
@@ -253,7 +257,11 @@ def sat2ml(data, from_utc=None, cg=95.):
     logging.info('len ground: {}'.format(len(X[y==0])))
     return X, y, c
 
-def igns2ml(igns, from_utc=None, to_utc=None, bounds=None, proc_ground=True, cf=100., cg=95., ngrid=None):
+def igns2ml(
+        igns, from_utc=None, to_utc=None, bounds=None, 
+        proc_ground=True, cf=100., cg=100., ngrid=None,
+        lower_arti_ground=False
+    ):
     """
     Transform ignition information to ML data
 
@@ -318,17 +326,26 @@ def igns2ml(igns, from_utc=None, to_utc=None, bounds=None, proc_ground=True, cf=
             )
             # first ignition
             fi = np.argmin(tt)
-            #for fi in range(len(tt)):
             neig = (x-xx[fi])**2 + (y-yy[fi])**2 < dist
             xg = x[~neig]
             yg = y[~neig]
             tg = np.ones(len(xg)) * tt[fi]
             Xg = np.c_[xg, yg, tg]
             yg = np.zeros(len(Xg))
-            cg = np.ones(len(Xg)) * cg
+            cgg = np.ones(len(Xg)) * cg
             Xi = np.concatenate((Xi, Xg))
             yi = np.concatenate((yi, yg))
-            ci = np.concatenate((ci, cg))
+            ci = np.concatenate((ci, cgg))
+            if lower_arti_ground:
+                # substract 1 hour (1/24 days) to the first ignition
+                pre_time = tt[fi] - 1/24
+                tg = np.ones(len(x.ravel())) * pre_time
+                Xg = np.c_[x.ravel(), y.ravel(), tg]
+                yg = np.zeros(len(Xg))
+                cgg = np.ones(len(Xg)) * cg
+                Xi = np.concatenate((Xi, Xg))
+                yi = np.concatenate((yi, yg))
+                ci = np.concatenate((ci, cgg))
     return Xi, yi, ci
 
 def extra2ml(path, from_utc=None, to_utc=None, bounds=None):

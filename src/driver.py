@@ -78,7 +78,7 @@ class Driver(object):
         self.job.manifest = json_join(self.job.job_path, self.job.sat_sources)
         data = SatCollection(self.job).process_data()
         if len(data):
-            X,y,c = sat2ml(data, self.job.from_utc)
+            X,y,c = sat2ml(data, from_utc=self.job.from_utc, bounds=self.job.bounds)
             save((X, y, c, self.job.from_utc), osp.join(self.job.job_path, 'ml_data'))
             return X,y,c
         else:
@@ -93,12 +93,16 @@ class Driver(object):
         self.igns = js.get('igns', None)
         self.perim_path = js.get('perim_path', None)
         self.extra_path = js.get('extra_path', None)
+        self.ngrid = js.get('ngrid', None)
+        self.lower_arti_ground = js.get('lower_arti_ground')
         tscale = 24. * 3600.
         X = np.empty((0, 3))
         y = np.empty((0))
         c = np.empty((0))
         if isinstance(self.igns, list) and len(js['igns']):
-            Xi,yi,ci = igns2ml(js['igns'], from_utc=js.from_utc, to_utc=js.to_utc, bounds=js.bounds)
+            Xi,yi,ci = igns2ml(
+                js['igns'], from_utc=js.from_utc, to_utc=js.to_utc, 
+                bounds=js.bounds, ngrid=self.ngrid, lower_arti_ground=self.lower_arti_ground)
             if len(Xi):
                 logging.info('read_external_data - found {} valid information from ignitions'.format(len(Xi)))
                 X = np.concatenate((X, Xi))
@@ -113,7 +117,7 @@ class Driver(object):
             else:    
                 perims = perimeters.Perimeters(self.perim_path)
                 Xs,ys,cs = perims.to_ml(
-                    from_utc=js.from_utc, bounds=js.bounds, ngrid=200
+                    from_utc=js.from_utc, bounds=js.bounds, ngrid=self.ngrid
                 )
                 mask = np.logical_and(
                     Xs[:, 2] <= (js.to_utc - js.from_utc).total_seconds() / tscale,
