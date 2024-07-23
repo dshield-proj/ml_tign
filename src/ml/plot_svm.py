@@ -42,6 +42,9 @@ if __name__ == '__main__':
     job_path = osp.join(sim_path, 'job.json')
     sat_path = osp.join(sim_path, 'satdata')
     data_path = osp.join(sim_path, 'ml_data')
+    ign_path = osp.join(sim_path, 'ign_data')
+    perim_path = osp.join(sim_path, 'perim_data')
+    point_path = osp.join(sim_path, 'point_data')
     other_path = osp.join(sim_path, 'other_data')
     svm_path = osp.join(sim_path, 'svm_model')
     tig_path = osp.join(sim_path, 'tign_g')
@@ -58,16 +61,16 @@ if __name__ == '__main__':
 
     # Read ML data
     if osp.exists(data_path):
-        X, y, c, _ = load(data_path)
+        X_sat, y_sat, c_sat, _ = load(data_path)
     else:
         logging.error('plot_svm - not a valid ml data path {}'.format(data_path))
         sys.exit(1)
     # Read other external data
     if osp.exists(other_path):
-        X_, y_, c_, _ = load(other_path)
-        X = np.concatenate((X_, X))
-        y = np.concatenate((y_, y))
-        c = np.concatenate((c_, c))
+        X_extra, y_extra, c_extra, _ = load(other_path)
+        X = np.concatenate((X_sat, X_extra))
+        y = np.concatenate((y_sat, y_extra))
+        c = np.concatenate((c_sat, c_extra))
     # Read SVM model
     if osp.exists(svm_path):
         svm = SVM.load_model(svm_path)    
@@ -87,29 +90,90 @@ if __name__ == '__main__':
     cm_GR = colors.LinearSegmentedColormap.from_list('GrRd', col, N=2)
 
     if kml_package:
+        split_category = True
+        if np.logical_and(
+                osp.exists(other_path), not (
+                    osp.exists(ign_path) or 
+                    osp.exists(perim_path) or 
+                    osp.exists(point_path)
+                )
+            ):
+            split_category = False
         logging.info('plot_svm - transforming fire hotspots into KML...')
+        fire_url = 'https://home.chpc.utah.edu/~u6015636/other/fire.png'
+        sat_url = 'https://home.chpc.utah.edu/~u6015636/other/fire_sat.png'
+        ign_url = 'https://home.chpc.utah.edu/~u6015636/other/fire_ign.png'
+        perim_url = 'https://home.chpc.utah.edu/~u6015636/other/fire_perim.png'
+        point_url = 'https://home.chpc.utah.edu/~u6015636/other/fire_point.png'
+        style_fire = simplekml.Style()
+        style_fire.iconstyle.icon.href = fire_url
+        style_sat = simplekml.Style()
+        style_sat.iconstyle.icon.href = sat_url
+        style_ign = simplekml.Style()
+        style_ign.iconstyle.icon.href = ign_url
+        style_perim = simplekml.Style()
+        style_perim.iconstyle.icon.href = perim_url
+        style_point = simplekml.Style()
+        style_point.iconstyle.icon.href = point_url
         color = simplekml.Color.red
-        fire_data = X[y == 1]
-        fire_conf = c[y == 1]
+        if split_category:
+            fire_data = X_sat[y_sat==1]
+            fire_conf = c_sat[y_sat==1]
+            fire_type = np.repeat('sat', y_sat.sum())
+            if osp.exists(ign_path):
+                Xi,yi,ci,_ = load(ign_path)
+                li = np.repeat('ign', yi.sum())
+                fire_data = np.concatenate((fire_data, Xi[yi==1]))
+                fire_conf = np.concatenate((fire_conf, ci[yi==1]))
+                fire_type = np.concatenate((fire_type, li)) 
+            if osp.exists(perim_path):
+                Xp,yp,cp,_ = load(perim_path)
+                lp = np.repeat('perim', yp.sum())
+                fire_data = np.concatenate((fire_data, Xp[yp==1]))
+                fire_conf = np.concatenate((fire_conf, cp[yp==1]))
+                fire_type = np.concatenate((fire_type, lp))
+            if osp.exists(point_path):
+                Xe,ye,ce,_ = load(point_path)
+                le = np.repeat('point', ye.sum())
+                fire_data = np.concatenate((fire_data, Xe[ye==1]))
+                fire_conf = np.concatenate((fire_conf, ce[ye==1]))
+                fire_type = np.concatenate((fire_type, le))
+        else:
+            fire_data = X[y == 1]
+            fire_conf = c[y == 1]
+            fire_type = np.repeat('sat', len(fire_conf))
         kml = simplekml.Kml()
-        style = simplekml.Style()
-        style.iconstyle.icon.href = 'https://home.chpc.utah.edu/~u6015636/other/fire.png'
-        kml.document.name = "Fire Hotspots"
+        kml.document.name = "Fire Data"
         for n in range(len(fire_data)):
             lon,lat,time = fire_data[n]
             date_time = from_utc + timedelta(seconds = time*scale_time)
             if date_time <= to_utc:
                 point = kml.newpoint(
-                    name = "", 
+                    name = "",
                     description = "Fire data point:\nLongitude={}\nLatitude={}\nDateTime={}\nConfidence={}\n".format(
                         lon, lat, date_time, fire_conf[n]
                     ),
                     coords = [(lon, lat)]
                 )
                 point.timestamp.when = date_time.strftime('%Y-%m-%dT%H:%M:%SZ')
-                point.style = style
+                if split_category:
+                    if fire_type[n] == 'perim':
+                        point.style = style_perim
+                    elif fire_type[n] == 'sat':
+                        point.style = style_sat
+                    elif fire_type[n] == 'point':
+                        if fire_conf[n] > 100.:
+                            point.style = style_point
+                        else:
+                            point.style = style_sat
+                    elif fire_type[n] == 'ign':
+                        point.style = style_ign
+                    else:
+                        point.style = style_fire
+                else:
+                    point.style = style_fire
         kml.save(osp.join(sim_path, 'fire_data.kml'))
-
+        
         logging.info('plot_svm - transforming SVM data into KML...')
         Fz *= scale_time
         start_time = np.nanmin(Fz)

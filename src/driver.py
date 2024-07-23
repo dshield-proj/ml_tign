@@ -108,6 +108,7 @@ class Driver(object):
                 X = np.concatenate((X, Xi))
                 y = np.concatenate((y, yi))
                 c = np.concatenate((c, ci))
+                save((X, y, c, js.from_utc), osp.join(js.job_path, 'ign_data'))
         if isinstance(self.perim_path, str) and osp.exists(self.perim_path):
             try:
                 from perims import perimeters
@@ -125,12 +126,13 @@ class Driver(object):
                 )
                 Xs = Xs[mask]
                 ys = ys[mask]
-                cs = cs[mask] 
+                cs = cs[mask]
                 if len(Xs):
                     logging.info('read_external_data - found {} valid information from perimeters'.format(len(Xs)))
                     X = np.concatenate((X, Xs))
                     y = np.concatenate((y, ys))
                     c = np.concatenate((c, cs))
+                    save((Xs, ys, cs, js.from_utc), osp.join(js.job_path, 'perim_data'))
         if isinstance(self.extra_path, str) and osp.exists(self.extra_path):
             logging.info('read_external_data - found extra information {}'.format(self.extra_path))
             Xe, ye, ce = extra2ml(
@@ -142,9 +144,10 @@ class Driver(object):
                 X = np.concatenate((X, Xe))
                 y = np.concatenate((y, ye))
                 c = np.concatenate((c, ce))
+                save((Xe, ye, ce, js.from_utc), osp.join(js.job_path, 'point_data'))
         if len(X):
             logging.info('read_external_data - found {} valid external fire information'.format(len(X)))
-            save((X, y, c, js.from_utc),osp.join(js.job_path, 'other_data'))
+            save((X, y, c, js.from_utc), osp.join(js.job_path, 'other_data'))
         return X, y, c
 
     def run_svm(self):
