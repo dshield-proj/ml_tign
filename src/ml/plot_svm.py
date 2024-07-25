@@ -100,21 +100,23 @@ if __name__ == '__main__':
             ):
             split_category = False
         logging.info('plot_svm - transforming fire hotspots into KML...')
+        data_sources = [
+            {
+                'name': 'Satellite', 'tag': 'sat',
+                'icon_url': 'https://home.chpc.utah.edu/~u6015636/other/fire_sat.png'
+            }, {
+                'name': 'Ignition', 'tag': 'ign',
+                'icon_url': 'https://home.chpc.utah.edu/~u6015636/other/fire_ign.png' 
+            }, {
+                'name': 'IR Perimeter', 'tag': 'perim',
+                'icon_url': 'https://home.chpc.utah.edu/~u6015636/other/fire_perim.png'
+            },
+            {
+                'name': 'Alert', 'tag': 'point',
+                'icon_url': 'https://home.chpc.utah.edu/~u6015636/other/fire_point.png' 
+            }
+        ]
         fire_url = 'https://home.chpc.utah.edu/~u6015636/other/fire.png'
-        sat_url = 'https://home.chpc.utah.edu/~u6015636/other/fire_sat.png'
-        ign_url = 'https://home.chpc.utah.edu/~u6015636/other/fire_ign.png'
-        perim_url = 'https://home.chpc.utah.edu/~u6015636/other/fire_perim.png'
-        point_url = 'https://home.chpc.utah.edu/~u6015636/other/fire_point.png'
-        style_fire = simplekml.Style()
-        style_fire.iconstyle.icon.href = fire_url
-        style_sat = simplekml.Style()
-        style_sat.iconstyle.icon.href = sat_url
-        style_ign = simplekml.Style()
-        style_ign.iconstyle.icon.href = ign_url
-        style_perim = simplekml.Style()
-        style_perim.iconstyle.icon.href = perim_url
-        style_point = simplekml.Style()
-        style_point.iconstyle.icon.href = point_url
         color = simplekml.Color.red
         if split_category:
             fire_data = X_sat[y_sat==1]
@@ -145,33 +147,37 @@ if __name__ == '__main__':
         kml = simplekml.Kml()
         kml.document.name = "Fire Data"
         for n in range(len(fire_data)):
+            style = simplekml.Style()
+            if split_category:
+                tag = fire_type[n]
+                if tag == 'point':
+                    if fire_conf[n] <= 100.:
+                        tag = 'sat'
+                for ds in data_sources:
+                    if ds['tag'] == tag:
+                        icon_url = ds['icon_url']
+                        icon_name = ds['name']
+                        break
+                if len(icon_url):
+                    style.iconstyle.icon.href = icon_url
+                else:
+                    style.iconstyle.icon.href = fire_url 
+            else:
+                style.iconstyle.icon.href = fire_url
             lon,lat,time = fire_data[n]
             date_time = from_utc + timedelta(seconds = time*scale_time)
             if date_time <= to_utc:
                 point = kml.newpoint(
                     name = "",
-                    description = "Fire data point:\nLongitude={}\nLatitude={}\nDateTime={}\nConfidence={}\n".format(
-                        lon, lat, date_time, fire_conf[n]
+                    description = "{} Data Point:\nLongitude={}\nLatitude={}\nDateTime={}\nConfidence={}\n".format(
+                        icon_name, lon, lat, date_time, fire_conf[n]
                     ),
                     coords = [(lon, lat)]
                 )
                 point.timestamp.when = date_time.strftime('%Y-%m-%dT%H:%M:%SZ')
-                if split_category:
-                    if fire_type[n] == 'perim':
-                        point.style = style_perim
-                    elif fire_type[n] == 'sat':
-                        point.style = style_sat
-                    elif fire_type[n] == 'point':
-                        if fire_conf[n] > 100.:
-                            point.style = style_point
-                        else:
-                            point.style = style_sat
-                    elif fire_type[n] == 'ign':
-                        point.style = style_ign
-                    else:
-                        point.style = style_fire
-                else:
-                    point.style = style_fire
+                point.style = style
+        
+        # Store KML file
         kml.save(osp.join(sim_path, 'fire_data.kml'))
         
         logging.info('plot_svm - transforming SVM data into KML...')
