@@ -62,6 +62,12 @@ A new Earthdata user can be created at [Earthdata New User](https://urs.earthdat
   "nrt" : "nrt_token"
 }
 ```
+There are some data centers that need to be accessed using the $HOME/.netrc file. Therefore, creating the $HOME/.netrc file is recommended as follows
+```
+ machine urs.earthdata.nasa.gov
+ login your_earthdata_id
+ password your_earthdata_password
+```
 
 4. Copy the SVM options initial file into your new SVM options file:
 ```
