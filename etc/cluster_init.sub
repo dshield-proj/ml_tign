@@ -1,7 +1,6 @@
 #!/bin/bash
 #SBATCH --time=14-00:00:00  # walltime
 #SBATCH --nodes=1           # number of cluster nodes
-##SBATCH --nodelist=c014    # specific node to run on
 #SBATCH --job-name=SVM      # job name
 
 cd {sys_install_path} 
