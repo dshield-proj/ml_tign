@@ -167,7 +167,9 @@ class Driver(object):
             logging.info('run_svm - check progress on {}.log'.format(log_path))
         else:
             logging.info('run_svm - running SVM on frontend')
-            check_output(['./run_svm.sh', self.job.job_name, '>&', '{}.log'.format(log_path)])
+            ret = check_output(['./run_svm.sh', self.job.job_name, '>&', '{}.log'.format(log_path)])
+            logging.info('run_svm - {}'.format(ret))
+            logging.info('run_svm - check progress on {}.log'.format(log_path))
     
     def plot_svm(self, interactive=False):
         """

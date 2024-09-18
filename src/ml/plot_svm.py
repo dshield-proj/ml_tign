@@ -57,7 +57,7 @@ if __name__ == '__main__':
     scale = from_utc.timestamp()
     scale_time = 3600.*24. # days to seconds 
     to_num = (dt_to_num(to_utc) - scale) / scale_time
-    dt = js['dt_minutes'] * 60.
+    dt = js.get('dt_minutes', 60) * 60.
 
     # Read ML data
     if osp.exists(data_path):
@@ -71,6 +71,8 @@ if __name__ == '__main__':
         X = np.concatenate((X_sat, X_extra))
         y = np.concatenate((y_sat, y_extra))
         c = np.concatenate((c_sat, c_extra))
+    else:
+        X, y, c = X_sat, y_sat, c_sat
     # Read SVM model
     if osp.exists(svm_path):
         svm = SVM.load_model(svm_path)    
