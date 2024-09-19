@@ -200,10 +200,10 @@ if __name__ == '__main__':
             data.append({'time': times[i], 'poly': contours[i]})
         perims = Perimeters(data)
         perims.to_kml(osp.join(sim_path, 'perims_svm.kml'))
+        Fz /= scale_time
 
     # Plotting fire arrival time
     logging.info('plot_svm - plotting SVM data...')
-    Fz /= scale_time
     if not interactive:
         plt.switch_backend('agg')
     fig = plt.figure()
