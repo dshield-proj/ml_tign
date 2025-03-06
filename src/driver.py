@@ -118,7 +118,7 @@ class Driver(object):
             else:    
                 perims = perimeters.Perimeters(self.perim_path)
                 Xs,ys,cs = perims.to_ml(
-                    from_utc=js.from_utc, bounds=js.bounds, ngrid=self.ngrid
+                    from_utc=js.from_utc, bounds=js.bounds, ngrid=self.ngrid, min_out = 5, min_inn = 3
                 )
                 mask = np.logical_and(
                     Xs[:, 2] <= (js.to_utc - js.from_utc).total_seconds() / tscale,
