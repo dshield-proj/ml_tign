@@ -44,6 +44,7 @@ if __name__ == '__main__':
     data_path = osp.join(sim_path, 'ml_data')
     ign_path = osp.join(sim_path, 'ign_data')
     perim_path = osp.join(sim_path, 'perim_data')
+    fguard_path = osp.join(sim_path, 'fguard_data')
     point_path = osp.join(sim_path, 'point_data')
     other_path = osp.join(sim_path, 'other_data')
     svm_path = osp.join(sim_path, 'svm_model')
@@ -58,6 +59,7 @@ if __name__ == '__main__':
     scale_time = 3600.*24. # days to seconds 
     to_num = (dt_to_num(to_utc) - scale) / scale_time
     dt = js.get('dt_minutes', 60) * 60.
+    proc_kml = js.get('proc_kml', False)
 
     # Read ML data
     if osp.exists(data_path):
@@ -91,12 +93,13 @@ if __name__ == '__main__':
     col = [(0, .5, 0), (.5, 0, 0)]
     cm_GR = colors.LinearSegmentedColormap.from_list('GrRd', col, N=2)
 
-    if kml_package:
+    if kml_package and proc_kml:
         split_category = True
         if np.logical_and(
                 osp.exists(other_path), not (
                     osp.exists(ign_path) or 
                     osp.exists(perim_path) or 
+                    osp.exists(fguard_path) or
                     osp.exists(point_path)
                 )
             ):
@@ -112,6 +115,10 @@ if __name__ == '__main__':
             }, {
                 'name': 'IR Perimeter', 'tag': 'perim',
                 'icon_url': 'https://home.chpc.utah.edu/~u6015636/other/fire_perim.png'
+            },
+            {
+                'name': 'Fire Guard', 'tag': 'fguard',
+                'icon_url': 'https://home.chpc.utah.edu/~u6015636/other/fire_point.png' 
             },
             {
                 'name': 'Alert', 'tag': 'point',
@@ -136,6 +143,12 @@ if __name__ == '__main__':
                 fire_data = np.concatenate((fire_data, Xp[yp==1]))
                 fire_conf = np.concatenate((fire_conf, cp[yp==1]))
                 fire_type = np.concatenate((fire_type, lp))
+            if osp.exists(fguard_path):
+                Xg,yg,cg,_ = load(fguard_path)
+                lg = np.repeat('fguard', yg.sum())
+                fire_data = np.concatenate((fire_data, Xg[yg==1]))
+                fire_conf = np.concatenate((fire_conf, cg[yg==1]))
+                fire_type = np.concatenate((fire_type, lg)) 
             if osp.exists(point_path):
                 Xe,ye,ce,_ = load(point_path)
                 le = np.repeat('point', ye.sum())

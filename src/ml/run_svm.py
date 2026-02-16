@@ -138,8 +138,8 @@ else:
         nx = min_grid_size
         ny = np.floor(nx*yd/xd).astype(int)
     # define initial and final times of the data
-    ti = np.floor(X[:,2].min(axis=0)).astype(int)
-    tf = np.floor(X[:,2].max(axis=0)).astype(int)
+    ti = X[:,2].min(axis=0)
+    tf = X[:,2].max(axis=0)
     # define temporal dimension size
     nt = max(10, np.floor((tf-ti)*24*60/dt_minutes).astype(int))
     # calculate fire arrival time

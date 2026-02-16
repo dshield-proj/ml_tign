@@ -2,7 +2,7 @@
     "min_conf": 0,
     "min_grid_size": null,
     "dt_minutes": 60,
-    "ngrid" null,
+    "ngrid": null,
     "under": false,
     "lower_arti_ground": false,
     "C": null,
