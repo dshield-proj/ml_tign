@@ -1,3 +1,8 @@
+#
+# Angel Farguell, CU Denver and SJSU
+#
+
+from __future__ import absolute_import
 from ingest.sat_source import SatSource
 
 class VIIRS(SatSource):
@@ -7,6 +12,9 @@ class VIIRS(SatSource):
 
     def __init__(self, arg):
         super(VIIRS, self).__init__(arg)
+
+    # instance variables
+    url='https://ladsweb.modaps.eosdis.nasa.gov/archive/allData/5200'
 
 class SNPP(VIIRS):
     """
@@ -18,22 +26,22 @@ class SNPP(VIIRS):
 
     # instance variables
     id='SNPP'
-    info_url='https://www.nasa.gov/mission_pages/NPP/mission_overview/index.html'
     info='S-NPP Visible Infrared Imaging Radiometer Suite (VIIRS)'
+    info_url='https://www.earthdata.nasa.gov/data/catalog/lpcloud-vnp14-002'
+    info_url_nrt='https://www.earthdata.nasa.gov/data/catalog/lancemodis-vnp14-nrt-2'
     prefix='VNP'
     geo_prefix='VNP03MOD'
     fire_prefix='VNP14'
     geo_nrt_prefix='VNP03MOD_NRT'
     fire_nrt_prefix='VNP14_NRT'
-    # for searching collections https://search.earthdata.nasa.gov/search
     geo_collection_id='C2105092427-LAADS'
-    fire_collection_id='C1392010612-LPDAAC_ECS'
-    geo_nrt_collection_id='C1412085464-LANCEMODIS'
-    fire_nrt_collection_id='C1538921885-LANCEMODIS'
+    fire_collection_id='C2545314536-LPCLOUD'
+    geo_nrt_collection_id='C2185511251-LANCEMODIS'
+    fire_nrt_collection_id='C2888489803-LANCEMODIS'
     platform='S-NPP'
     geo_col='5200'
     fire_col='5200'
-    geo_nrt_col='5200'
+    geo_nrt_col='5001'
     fire_nrt_col='5000'
 
 class SNPPHR(VIIRS):
@@ -46,23 +54,23 @@ class SNPPHR(VIIRS):
 
     # instance variables
     id='SNPPHR'
-    info_url='https://www.nasa.gov/mission_pages/NPP/mission_overview/index.html'
     info='High Resolution S-NPP Visible Infrared Imaging Radiometer Suite (VIIRS)'
+    info_url='https://www.earthdata.nasa.gov/data/catalog/lpcloud-vnp14img-002'
+    info_url_nrt='https://www.earthdata.nasa.gov/data/catalog/lancemodis-vnp14img-nrt-2'
     prefix='VNPHR'
     geo_prefix='VNP03IMG'
     fire_prefix='VNP14IMG'
     geo_nrt_prefix='VNP03IMG_NRT'
     fire_nrt_prefix='VNP14IMG_NRT'
-    # for searching collections https://search.earthdata.nasa.gov/search
-    geo_collection_id='C1344460841-LAADS'
-    fire_collection_id=None
-    geo_nrt_collection_id='C1412839136-LANCEMODIS'
-    fire_nrt_collection_id='C1344295580-LANCEMODIS'
+    geo_collection_id='C2105092163-LAADS'
+    fire_collection_id='C2734202914-LPCLOUD'
+    geo_nrt_collection_id='C2185522599-LANCEMODIS'
+    fire_nrt_collection_id='C1886251885-LANCEMODIS'
     platform='S-NPP'
     geo_col='5200'
-    fire_col='5000'
-    geo_nrt_col='5200'
-    fire_nrt_col='5200'
+    fire_col='5200'
+    geo_nrt_col='5001'
+    fire_nrt_col='5001'
 
 class NOAA20(VIIRS):
     """
@@ -74,23 +82,23 @@ class NOAA20(VIIRS):
 
     # instance variables
     id='NOAA20'
-    info_url='https://ncc.nesdis.noaa.gov/NOAA-20/index.php'
     info='NOAA-20 Visible Infrared Imaging Radiometer Suite (VIIRS)'
+    info_url='https://www.earthdata.nasa.gov/data/catalog/lpcloud-vj114-002'
+    info_url_nrt='https://www.earthdata.nasa.gov/data/catalog/lancemodis-vj114-nrt-2'
     prefix='VJ1'
     geo_prefix='VJ103MOD'
     fire_prefix='VJ114'
     geo_nrt_prefix='VJ103MOD_NRT'
     fire_nrt_prefix='VJ114_NRT'
-    # for searching collections https://search.earthdata.nasa.gov/search
     geo_collection_id='C2105084593-LAADS'
     fire_collection_id='C2545310869-LPCLOUD'
     geo_nrt_collection_id='C2208781576-LANCEMODIS'
-    fire_nrt_collection_id=None
+    fire_nrt_collection_id='C2888590350-LANCEMODIS'
     platform='NOAA-20'
     geo_col='5201'
     fire_col='5200'
-    geo_nrt_col='5201'
-    fire_nrt_col=None
+    geo_nrt_col=''
+    fire_nrt_col=''
 
 class NOAA20HR(VIIRS):
     """
@@ -98,24 +106,24 @@ class NOAA20HR(VIIRS):
     """
 
     def __init__(self, arg):
-        super(NOAA20, self).__init__(arg)
+        super(NOAA20HR, self).__init__(arg)
 
     # instance variables
     id='NOAA20HR'
-    info_url='https://ncc.nesdis.noaa.gov/NOAA-20/index.php'
     info='NOAA-20 Visible Infrared Imaging Radiometer Suite (VIIRS)'
+    info_url='https://www.earthdata.nasa.gov/data/catalog/lpcloud-vj114img-002'
+    info_url_nrt='https://www.earthdata.nasa.gov/data/catalog/lancemodis-vj114img-nrt-2'
     prefix='VJ1HR'
     geo_prefix='VJ103IMG'
     fire_prefix='VJ114IMG'
-    # for searching collections https://search.earthdata.nasa.gov/search
     geo_nrt_prefix='VJ103IMG_NRT'
     fire_nrt_prefix='VJ114IMG_NRT'
     geo_collection_id='C2105086226-LAADS'
-    fire_collection_id=None
+    fire_collection_id='C2734197957-LPCLOUD'
     geo_nrt_collection_id='C2208793489-LANCEMODIS'
-    fire_nrt_collection_id=None
+    fire_nrt_collection_id='C1907902788-LANCEMODIS'
     platform='NOAA-20'
     geo_col='5201'
-    fire_col=None
-    geo_nrt_col='5201'
-    fire_nrt_col='5200'
+    fire_col='5200'
+    geo_nrt_col=''
+    fire_nrt_col=''
