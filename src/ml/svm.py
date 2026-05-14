@@ -30,35 +30,74 @@ def make_meshgrid(n: tuple) -> tuple:
 def find_roots(
         Z: np.ndarray, zr: np.ndarray, precision: float = 1e-5
     ) -> np.ndarray:
-    """Find roots of the decision function using cubic spline interpolation
+    """Find earliest no-fire to fire crossings of the decision function.
 
     Args:
         Z (np.ndarray): evaluated decision function in the 3-dimensional space
         zr (np.ndarray): vertical time profile
-        precision (float, optional): _description_. Defaults to 1e-5.
+        precision (float, optional): tolerance used for root filtering and
+            sign classification. Defaults to 1e-5.
 
     Returns:
-        np.ndarray: matrix of minimum root of the decision function (fire arrival time)
-    """    
-    logging.info('finding roots of the decision function')
+        np.ndarray: matrix of earliest no-fire to fire crossing times
+            (fire arrival time)
+    """
+    logging.info('finding no-fire to fire crossings of the decision function')
     nx, ny, _ = Z.shape
     Fz = np.zeros((nx, ny))
+    zmin = zr.min()
+    zmax = zr.max()
     for k1 in range(nx):
         for k2 in range(ny):
-            pz = interpolate.CubicSpline(zr, Z[k1, k2])
-            rr = pz.roots()
-            realr = rr.real[
-                np.logical_and(
-                    abs(rr.imag) < precision, 
+            profile = Z[k1, k2]
+            signs = np.zeros(len(profile), dtype=np.int8)
+            signs[profile > precision] = 1
+            signs[profile < -precision] = -1
+            nonzero = np.flatnonzero(signs)
+
+            if not len(nonzero):
+                Fz[k1, k2] = np.nan
+                continue
+
+            if signs[nonzero[0]] > 0:
+                Fz[k1, k2] = zmin
+                continue
+
+            crossing = np.nan
+            pz = interpolate.CubicSpline(zr, profile)
+            for left_idx, right_idx in zip(nonzero[:-1], nonzero[1:]):
+                if signs[left_idx] >= 0 or signs[right_idx] <= 0:
+                    continue
+
+                left_z = zr[left_idx]
+                right_z = zr[right_idx]
+                rr = pz.roots()
+                realr = rr.real[
                     np.logical_and(
-                        rr.real > zr.min(), rr.real < zr.max()
+                        abs(rr.imag) < precision,
+                        np.logical_and(
+                            rr.real >= left_z - precision,
+                            rr.real <= right_z + precision
+                        )
                     )
-                )
-            ]
-            if len(realr) > 0:
-                Fz[k1,k2] = realr.min()
-            else:
-                Fz[k1,k2] = np.nan
+                ]
+                if len(realr):
+                    probe = max(precision, (right_z - left_z) * 1e-6)
+                    for root in np.sort(realr):
+                        left_probe = max(zmin, root - probe)
+                        right_probe = min(zmax, root + probe)
+                        if pz(left_probe) <= 0 and pz(right_probe) >= 0:
+                            crossing = float(root)
+                            break
+                if np.isnan(crossing):
+                    crossing = float(
+                        left_z + (0.0 - profile[left_idx]) *
+                        (right_z - left_z) /
+                        (profile[right_idx] - profile[left_idx])
+                    )
+                break
+
+            Fz[k1, k2] = crossing
     return Fz
 
 class SVMError(object):
