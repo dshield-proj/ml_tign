@@ -19,9 +19,12 @@ The method was originally designed to use L2 Active Fires MODIS and VIIRS satell
 | -------- | ------- |
 | MOD | MODIS Terra Level-2 Active Fires |
 | MYD | MODIS Aqua Level-2 Active Fires |
-| VNP | VIIRS S-NPP Level-2 Active Fires |
-| VJ1 | VIIRS NOAA20 Level-2 Active Fires |
-| VJ2 | VIIRS NOAA21 Level-2 Active Fires |
+| VNP | VIIRS S-NPP MOD Level-2 Active Fires |
+| VNPHR | VIIRS NOAA20 IMG Level-2 Active Fires |
+| VJ1 | VIIRS NOAA20 MOD Level-2 Active Fires |
+| VJ1HR | VIIRS NOAA20 IMG Level-2 Active Fires |
+| VJ2 | VIIRS NOAA21 MOD Level-2 Active Fires |
+| VJ2HR | VIIRS NOAA21 IMG Level-2 Active Fires |
 
 ## Requirements
 The repository dependencies can be installed easily using the [Anaconda](https://docs.anaconda.com/free/anaconda/install/index.html) package distribution as follows:
